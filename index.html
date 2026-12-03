@@ -1,0 +1,3267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="dashboard">
+<meta name="design-style" content="kiln">
+<title>樹林美食散步地圖｜五大區域 25 家在地名店實景誌</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+
+  /* 1. Kiln style tokens: unbleached linen and river clay */
+  --background: #fff6e5;
+  --surface-container-low: #ffeacc;
+  --surface-container: #ffdcaa;
+  --surface-container-high: #ffcf88;
+  --surface-paper: #fffcf5;
+
+  /* Ink */
+  --on-surface: #1d1250;
+  --on-surface-variant: #5b4a8a;
+
+  /* Rules */
+  --outline: #1d1250;
+  --outline-variant: #f3c98b;
+
+  /* Accents */
+  --primary: #1d1250;
+  --on-primary: #fff6e5;
+  --primary-container: #ffeacc;
+  --on-primary-container: #1d1250;
+  --text-navy: #1f3a5f; /* 藏青色文字 */
+  --text-winered: #7a1f2e; /* 酒紅色店名 */
+  --secondary: #00917f;
+  --on-secondary: #fff6e5;
+  --secondary-soft: #c8f5ee;
+  --tertiary: #e8265a;
+  --on-tertiary: #fff6e5;
+  --tertiary-soft: #ffdbe5;
+  --error: #9e2a22;
+  --on-error: #fff6e5;
+
+  /* Data series */
+  --data-1: #00917f;
+  --data-2: #e8265a;
+  --data-3: #1d1250;
+  --data-4: #ff9f1c;
+  --data-5: #3a6cf4;
+  --data-context: #e8b96f;
+
+  /* Fonts (Traditional Chinese primary + Kiln monograph voices) */
+  --font-headline: 'Noto Serif TC', 'Shippori Mincho', serif;
+  --font-body: 'Noto Sans TC', 'Plus Jakarta Sans', sans-serif;
+  --font-label: 'Geist Mono', 'Noto Sans TC', monospace;
+
+  /* Shape */
+  --rounded: 0.125rem;
+  --rounded-lg: 0.125rem;
+  --rounded-full: 0.125rem;
+
+  /* Style effects */
+  --rule-sumi-left: 2px solid var(--outline);
+  --rule-moss-left: 3px solid var(--secondary);
+  --rule-cinnabar-left: 3px solid var(--tertiary);
+  --rule-sumi: 1px solid var(--outline);
+  --rule-linen: 1px solid var(--outline-variant);
+  --label-tracking: 0.12em;
+  --focus-ring: 0 0 0 2px var(--background), 0 0 0 4px var(--secondary);
+
+  /* 3. Shared tokens */
+  --positive: #3d6342;
+  --warning: #9a6b24;
+  --focus: #00917f;
+
+  /* Type scale (Dashboard / Data Explorer) */
+  --display-size: clamp(1.85rem, 1.45rem + 1.5vw, 2.5rem);
+  --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+  --label-size: 0.75rem;
+
+  /* Spacing scale (4pt base) */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; margin: 0; padding: 0; }
+header { position: static !important; }
+
+body {
+  background-color: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.page-grid {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  max-width: 1280px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.page-grid * { min-width: 0; }
+
+/* Masthead */
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-lg);
+  padding-bottom: var(--space-lg);
+  border-bottom: var(--rule-sumi);
+}
+
+.masthead-main {
+  flex: 1;
+  max-width: 68ch;
+}
+
+.kicker {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  color: var(--text-navy);
+  text-transform: uppercase;
+  letter-spacing: var(--label-tracking);
+  margin: 0 0 var(--space-xs) 0;
+}
+
+.display-title {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: var(--display-size);
+  line-height: 1.15;
+  color: var(--on-surface);
+  margin: 0;
+}
+
+.subhead-moss {
+  font-family: var(--font-headline);
+  font-weight: 500;
+  font-size: var(--subhead-size);
+  color: var(--text-navy);
+  line-height: 1.45;
+  margin: var(--space-sm) 0 0 0;
+}
+
+.seal-stamp {
+  border: 1px solid var(--tertiary);
+  color: var(--tertiary);
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.14em;
+  padding: 0.5rem 0.375rem;
+  writing-mode: vertical-rl;
+  border-radius: var(--rounded);
+  background: var(--surface-paper);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.washi-card {
+  background: var(--surface-container-low);
+  border-left: var(--rule-sumi-left);
+  border-radius: var(--rounded);
+  padding: var(--space-md) var(--space-lg);
+}
+
+.washi-card.is-accent {
+  border-left: var(--rule-cinnabar-left);
+}
+
+.kpi-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  display: block;
+  margin-bottom: var(--space-xs);
+}
+
+.kpi-value {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem);
+  line-height: 1.2;
+  color: var(--on-surface);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.kpi-note {
+  color: var(--text-navy);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-top: var(--space-xs);
+}
+
+/* Filter Console */
+.filter-panel {
+  background: var(--surface-paper);
+  border: var(--rule-linen);
+  border-left: var(--rule-sumi-left);
+  border-radius: var(--rounded);
+  padding: var(--space-md) var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.filter-group-label {
+  display: block;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  margin-bottom: var(--space-xs);
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.zone-btn, .tag-btn, .action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--rounded);
+  border: var(--rule-linen);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.zone-btn:hover, .tag-btn:hover, .action-btn:hover {
+  background: var(--surface-container-high);
+}
+
+.zone-btn.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.tag-btn.is-active {
+  background: var(--secondary);
+  color: var(--on-secondary);
+  border-color: var(--text-navy);
+}
+
+.action-btn.is-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.action-btn.is-primary:hover {
+  background: var(--secondary);
+  border-color: var(--text-navy);
+}
+
+.action-btn.is-cinnabar-active {
+  background: var(--tertiary);
+  color: var(--on-tertiary);
+  border-color: var(--tertiary);
+}
+
+.zone-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--rounded);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.filter-controls-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) auto;
+  gap: var(--space-md);
+  align-items: end;
+}
+
+.search-wrap {
+  position: relative;
+}
+
+.text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: var(--rule-sumi);
+  border-radius: var(--rounded);
+  background: var(--background);
+  color: var(--on-surface);
+  font-size: 0.9375rem;
+}
+
+.text-input::placeholder {
+  color: var(--on-surface-variant);
+}
+
+/* Status Banner */
+.status-banner {
+  display: none;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--secondary-soft);
+  border-left: var(--rule-moss-left);
+  border-radius: var(--rounded);
+  font-size: 0.875rem;
+  color: var(--on-surface);
+}
+.status-banner.is-visible {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+/* Split Map + Inspector Stage */
+.explorer-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.map-panel {
+  background: var(--surface-paper);
+  border: var(--rule-linen);
+  border-radius: var(--rounded);
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-sm);
+  border-bottom: var(--rule-linen);
+}
+
+.panel-title {
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 600;
+  margin: 0;
+}
+
+.panel-subtitle {
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+  margin: 0;
+}
+
+.map-viewport {
+  position: relative;
+  background: var(--background);
+  border: var(--rule-linen);
+  border-radius: var(--rounded);
+  min-height: 460px;
+  overflow: hidden;
+}
+
+#shulin-map-svg {
+  width: 100%;
+  height: 460px;
+  display: block;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+  padding-top: var(--space-xs);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* SVG Map interactive elements */
+.map-pin-group {
+  cursor: pointer;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+
+.map-pin-group.is-dimmed {
+  opacity: 0.22;
+}
+
+.map-pin-circle {
+  transition: transform var(--dur-micro) var(--ease-out);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.map-pin-group:hover .map-pin-circle,
+.map-pin-group.is-selected .map-pin-circle {
+  transform: scale(1.22);
+}
+
+/* Spotlight Inspector */
+.inspector-panel {
+  background: var(--surface-container-low);
+  border: var(--rule-linen);
+  border-left: var(--rule-cinnabar-left);
+  border-radius: var(--rounded);
+  overflow: hidden;
+  display: grid;
+}
+
+.inspector-visual-wrap {
+  position: relative;
+  background: var(--on-surface);
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border-bottom: var(--rule-linen);
+}
+
+.scene-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.scene-badge {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--rounded);
+  opacity: 0.92;
+}
+
+.scene-zone-chip {
+  position: absolute;
+  bottom: var(--space-sm);
+  right: var(--space-sm);
+  background: var(--surface-paper);
+  color: var(--on-surface);
+  border: var(--rule-sumi);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--rounded);
+}
+
+.inspector-body {
+  padding: var(--space-md) var(--space-lg);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.inspector-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.inspector-title {
+  font-family: var(--font-headline);
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--text-winered);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.address-line {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--text-navy);
+  font-weight: 500;
+}
+
+.highlight-box {
+  background: var(--surface-paper);
+  border: var(--rule-linen);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--rounded);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.dish-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.dish-tag {
+  display: inline-block;
+  background: var(--background);
+  border: var(--rule-linen);
+  color: var(--on-surface);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--rounded);
+}
+
+.dish-tag.is-signature {
+  border-color: var(--tertiary);
+  background: var(--tertiary-soft);
+  color: var(--tertiary);
+  font-weight: 600;
+}
+
+.inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-linen);
+}
+
+.nav-pair {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+/* Section Heading */
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: var(--rule-sumi);
+}
+
+.section-title {
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 600;
+  margin: 0;
+}
+
+.result-count {
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+  color: var(--text-navy);
+  font-weight: 500;
+}
+
+/* Storefront Card Grid */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: var(--space-lg);
+}
+
+.shop-card-wrapper {
+  container-type: inline-size;
+}
+
+.shop-card {
+  height: 100%;
+  background: var(--surface-paper);
+  border: var(--rule-linen);
+  border-left: var(--rule-sumi-left);
+  border-radius: var(--rounded);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+}
+
+.shop-card:hover {
+  background: var(--surface-container-low);
+}
+
+.shop-card.is-selected {
+  border-left: var(--rule-cinnabar-left);
+  box-shadow: 0 0 0 1px var(--tertiary);
+}
+
+.card-visual-box {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: var(--on-surface);
+  overflow: hidden;
+  border-bottom: var(--rule-linen);
+  cursor: pointer;
+}
+
+.card-body {
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  flex: 1;
+}
+
+.card-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--text-navy);
+}
+
+.card-title {
+  font-family: var(--font-headline);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-winered);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.card-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+}
+
+.card-highlight {
+  font-size: 0.875rem;
+  color: var(--on-surface);
+  line-height: 1.6;
+  margin: 0;
+  flex: 1;
+}
+
+.card-dishes-block {
+  padding-top: var(--space-xs);
+  border-top: var(--rule-linen);
+}
+
+.card-dishes-label {
+  display: block;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin-bottom: var(--space-xs);
+}
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-linen);
+  margin-top: auto;
+}
+
+.card-btn {
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--rounded);
+  border: var(--rule-linen);
+  background: var(--surface-container-low);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.card-btn:hover {
+  background: var(--surface-container-high);
+}
+
+.card-btn.is-fav {
+  background: var(--tertiary-soft);
+  color: var(--tertiary);
+  border-color: var(--tertiary);
+}
+
+/* Empty State */
+.empty-state {
+  display: none;
+  background: var(--surface-container-low);
+  border-left: var(--rule-cinnabar-left);
+  padding: var(--space-xl);
+  border-radius: var(--rounded);
+  text-align: left;
+  gap: var(--space-sm);
+}
+
+.empty-state.is-visible {
+  display: grid;
+}
+
+/* Analytics & Route Strip */
+.insight-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+
+.chart-card {
+  background: var(--surface-paper);
+  border: var(--rule-linen);
+  border-left: var(--rule-sumi-left);
+  border-radius: var(--rounded);
+  padding: var(--space-md) var(--space-lg);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.chart-container {
+  position: relative;
+  min-height: 260px;
+  height: 260px;
+}
+
+.route-cards {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.route-item {
+  background: var(--surface-container-low);
+  border-left: var(--rule-moss-left);
+  padding: var(--space-md);
+  border-radius: var(--rounded);
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.route-item h3 {
+  font-family: var(--font-headline);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.route-stops {
+  font-size: 0.875rem;
+  color: var(--on-surface-variant);
+  margin: 0;
+}
+
+/* Footer */
+.sources-footer {
+  border-top: var(--rule-linen);
+  padding-top: var(--space-md);
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+  line-height: 1.7;
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  .explorer-stage,
+  .insight-grid {
+    grid-template-columns: 1fr;
+  }
+  .filter-controls-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-grid {
+    padding: var(--space-sm);
+    gap: var(--space-md);
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .masthead {
+    flex-direction: row;
+  }
+  .seal-stamp {
+    font-size: 0.75rem;
+    padding: 0.375rem 0.25rem;
+  }
+  .map-viewport {
+    min-height: 360px;
+  }
+  #shulin-map-svg {
+    height: 360px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Storefront photo / map links (v4) */
+a.card-btn { text-decoration: none; color: inherit; }
+.card-links { display: flex; flex-wrap: wrap; gap: var(--space-xs); padding-top: var(--space-sm); }
+.card-links .card-btn { min-height: 40px; padding: 0.3rem 0.6rem; font-size: 0.78rem; flex: 1 1 auto; justify-content: center; }
+.photo-modal { position: fixed; inset: 0; background: rgba(28,27,24,0.62); display: none; align-items: center; justify-content: center; z-index: 1000; padding: var(--space-md); }
+.photo-modal.is-open { display: flex; }
+.photo-dialog { background: var(--surface-paper); border: var(--rule-sumi); border-left: var(--rule-cinnabar-left); border-radius: var(--rounded); width: min(520px, 100%); max-height: 92vh; overflow: auto; padding: var(--space-lg); display: grid; gap: var(--space-md); }
+.photo-dialog h3 { font-family: var(--font-headline); margin: 0; font-size: 1.2rem; }
+.photo-dialog p { margin: 0; font-size: 0.85rem; color: var(--on-surface-variant); }
+.photo-dialog label { font-family: var(--font-label); font-size: var(--label-size); color: var(--on-surface-variant); display: block; margin-bottom: 4px; }
+.photo-dialog input[type=text], .photo-dialog input[type=url] { width: 100%; min-height: 44px; padding: 0.45rem 0.6rem; border: var(--rule-sumi); border-radius: var(--rounded); background: #fff; font-size: 0.9rem; }
+.photo-preview { width: 100%; aspect-ratio: 16 / 9; background: var(--on-surface); border-radius: var(--rounded); overflow: hidden; }
+.photo-preview canvas { width: 100%; height: 100%; display: block; }
+.photo-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.photo-row .card-btn { flex: 1 1 auto; justify-content: center; }
+
+/* Embedded Google Map as the default storefront view */
+.scene-map { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #e5e3df; display: none; z-index: 1; }
+.mode-map .scene-map { display: block; }
+.map-open-link { position:absolute; left:50%; bottom:48px; transform:translateX(-50%); z-index:3; display:none; background:var(--tertiary); color:#fff; font:700 13px var(--font-body); padding:8px 14px; text-decoration:none; border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,.25); white-space:nowrap; }
+.mode-map .map-open-link { display:inline-block; }
+.mode-map .scene-canvas { visibility: hidden; }
+.scene-badge, .scene-zone-chip { z-index: 3; }
+.scene-view-tabs { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; z-index: 3; }
+.scene-view-tabs button { min-height: 32px; padding: 0.15rem 0.6rem; font-size: 0.75rem; font-weight: 600; background: var(--surface-paper); color: var(--on-surface); border: var(--rule-sumi); border-radius: var(--rounded); cursor: pointer; }
+.scene-view-tabs button.is-active { background: var(--primary); color: var(--on-primary); }
+
+/* ===== Hero / Nav / Warm-orange theme (added) ===== */
+:root {
+  --background: #fcf8f0;
+  --surface-container-low: #f6eee1;
+  --surface-container: #efe3d0;
+  --surface-container-high: #e9d8bd;
+  --surface-paper: #fffdf8;
+  --on-surface: #2a2622;
+  --on-surface-variant: #6b625a;
+  --outline: #2a2622;
+  --outline-variant: #e6dccb;
+  --primary: #e8693a;
+  --on-primary: #ffffff;
+  --primary-container: #fbe3d6;
+  --on-primary-container: #2a2622;
+  --text-navy: #4a423b;
+  --text-winered: #c4501f;
+  --tertiary: #e8693a;
+  --on-tertiary: #ffffff;
+  --tertiary-soft: #fde6da;
+  --font-headline: 'Noto Sans TC', 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Noto Sans TC', 'Plus Jakarta Sans', sans-serif;
+  --rounded: 0.5rem;
+  --rounded-lg: 0.75rem;
+  --rounded-full: 999px;
+  --nav-h: 56px;
+}
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 12px); }
+.display-title, .section-title, .panel-title, .card-title, .kpi-value { font-weight: 900; }
+.display-title, .section-title, .panel-title { letter-spacing: -0.01em; }
+
+/* Fixed top nav */
+.site-nav {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--nav-h); z-index: 900;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 clamp(1rem, 3vw, 1.75rem);
+  background: rgba(252, 248, 240, 0.92);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.site-logo { font-weight: 900; letter-spacing: 0.06em; font-size: 1.05rem; color: var(--on-surface); text-decoration: none; }
+.site-logo b { color: var(--primary); font-weight: 900; }
+.site-nav ul { display: flex; gap: clamp(0.9rem, 2.5vw, 1.75rem); list-style: none; margin: 0; padding: 0; }
+.site-nav ul a { color: var(--on-surface-variant); text-decoration: none; font-size: 0.9rem; font-weight: 500; padding: 0.4rem 0; border-bottom: 2px solid transparent; transition: color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.site-nav ul a:hover { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* Hero */
+.hero {
+  position: relative; margin-top: var(--nav-h);
+  min-height: clamp(380px, 68vh, 620px);
+  display: flex; align-items: center;
+  background: #2a2622 url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAn4DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD76oopCaoylIfTadTaBjqKKKACm0UUAOoptFABRTqQ9KAFoptFABTqbTqAG06m0UAOooooAKFooqSh1NoWnUFBRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQA2iiiqMwooooAKKKKAG06iigAooooAKbRRQAUUUUGY6im0UGg6iiigAooooAKKbTqVh8w6m0UUix1FFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAEdOoptUZjqKKKACiiipKCiiiqJCiiigBtOptOoAKKKKAG0U6igAptOooAbRTqbQAUUUUAOooooAFp1NoqSh1FFFBQUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFADabRTqozG06im0AFFFFABRRRQA6m06igBtOoptABRRRQA6iiigAooooAKbTqKAG0U6igAooooAKKKKACiiipKCiiigB1FNooKHUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQBHRTqKozCm0U6gBtFFFABRRRQZhRRRQAUU2igB1FNp1BoFOptFADqKbTqACm0U6gAooooAKKKKACiiigAooooAKKKKACiiigoKKKKkB1FNooKHUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUANoooqjMbTqKbQAUU6m0ANZabU1R0ANpR96korQB1DU2iswCiiitAHLUlQ06swHUU2igB1FFFADqKKKACm06mrQA6iiigBtOptOoAKKKKACiiigAooooAKKKKAHUUzNGakrmH0U2igodRRRQAUVjW8CReL9Ql3tua2tvvN/tS1s0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUANoooqjMKKKKAG0U6igBtFFFBmFFFFAEdFFFWaBRRRTAKKKKACiiigCSio6krMAoptOoAKdTaKAHU2inUANooooAdRTadQUFFFFSAUUUVRI2inUUAFFNp1ABRRRQUOprUUVIGev8AyNUn/Xov/obVoVmr/wAjX/26f+z1pUAOooooKCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAbRRRVGZi+INctPDfh6fWNQ/1EC7mVfvf8BrF0P4l+ENe8uGz1WK3uW/5drv909cz8Tv+Jvc/2JO/+hQKv7pZNvmyN/8AEr/6FXlNx4O2/wDIP1OVI/4YJ1oA+rVO6n18n6bd+NfCo/4l97eWsEf8EDebF/3zXbaP8b9Tg8qHWtKiutv3pLVtjf8AfP3aAPeqK4fRvij4P1ciJdXis58f6m+/df8Aj33a7NJUlTfG+5f9mgB9FFFABTadRQZhTadRQBHRTqGoNBtFFNqzMdRTaKLEjqKKKZsSUU3dTqzMw3UbqbRQaElNoooAdTaKdQAUU2igAp1FNoAKKdTaACiiigB1Np1NoAdRUUjIqNu+7/FurlrzxVFbeI7Ky+Ty51b/AFsm2ST/AHVoKNyRtviSBP8Ap2k/9CWtJawVulufEmn+V8u2ObzFb/gNb1ADqKbQtSUOooooAKKKbQA6im06gAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAIh1pai31xvjjVdsUfh+2/wCPm9X94392P+L/AL6+7VGETk/Fl59s8Q+bF937y1zqtU+oS+bqUv8AzyX7tVak3jEmXrVW60+01D/j7tIpf9771Sr0p2+o5jXkic7eeE4pfN+x3ctv/dib5lqtZy+OPC//ACA726ii/wCnNvNi/wC/X/2NdSrVKvWrIlSK+nfHrxLp9zHb65pEGor/ABMv+izr/wCy16Rofxi8Faz+5k1B9Lm2/wCqv4/K/wDHvu15reWdpqH/AB928Vx/vLsrAvPBOnz+b9jllgZv+2q1XNEnkkfUcM9vc2wmtpUljb7rL92rFfIVvpXi3w5c/aPDl9dRbf4rGRl3f9sv4q6XSPjr4z0i5+y+IrW11Zf9qP7Lc/8AfS/L/wCO0GXKfTVNryzR/jf4H1KSOK+u7jRpm/gvl2x/99L/AOzV6NY39lqVqt3Y3sF1DJ/y0tZPNX/vpaCy7TadTaCRtFFFaAFFFFABTakptIxCinVHQA6l/ipKKDYkoptOqDMKKbRQBJRUdSUGgUUUUAFFFFSUNop1FUSFH8FNb7jbfvVmX2paZpk1r9vvra1a5mW3txPKsXmyM33V/vN/s0FEOvrLPpW22uIoJPMXc8sfm7f+A1zOl6LpnkqtzaLdNPu+0y3m2Vrn733q6/Vv+PD/AIFXO2H3F/67z/8AoTUEjtM0g2fiC0lsNTvIoF+SSzlbzYm+X+Hd8y/99f8AAa62aZLaFpZpflVa5udr9YHTSFtWvdv7lbpmVf8Ax35q858T+LtQbxJFoviNZfCEc22Jby5/e+f833badV8hf+Bfvf8AZWpKPX7XV7K7fYjbW/h3L96rytXmGi+E9J0+HzfD1w9m0/zSMsjSwXP+0yt8rf8AAdtdp4cbUm0cLqiQidZGUmJtysu7/wAd/wB2gDdoptOoAdRTadQUFFFFABRTadQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAZl9fQabYXF9dv5UEK75Gryjz5Z5p9V1D91Pftu8r+7H/wAsoq2fGGq/2nrcWiRP/o1pIst3/tSfwxf+zViX0vlabJ/1zqjKETAkl825l/3qYtR07dWZ1RHUU2nVJqLuFO30yigOUXcKWo6dQHKP302aCK5/dT28Uq/3ZVo3CloI5DnrzwTpV5/qHls/73lN8v8A3zXPv4J8S6DLLe+HdYltpv4Z7GZoJK79Wp1PmJnA5LTPjl8U/Cdytp4qsrXU7bb/AK28h8iX/vqL/wCJr0fwz+0b4J1rYmtR6l4fm5y13H5sH/f2L5f++lrDZfN/dNF5q/3W+ZawrzwT4avLn5bJLWX+/B8n/jtWZcp9LaVrmka7YLdaRqdnfwN/y0tZllWtGvMfgx4Vi8L+D71IpfN+03bPv2/N92vTqoykNp1FNagY2oZZYYE82WWKJf7zttqpqGo2Wkac97duEjT+7/F/u/3mr5u8Y/Hh5vF0Y0HS7PU4bSRvMF35qW0X+ym3/Wy/9NfuL/D/AHqBcp9PxypLCrq6srfdZafXgmh/GTwRclP7X0y/8JXsvW8sXVoN3+1t/wDZoq9E0bXZdYjebwxruieJbeP7wWZYpBn+95W5d3+9GtBPKdvRXOt4ptrZwur2d3pI/vXkX7r/AL+ruj/8eWt6OVJ4UlglRo2+60fzK1UHKSUUUUCCkb7jUtcR8Xm2/ArxS/3v9AkWmaHJaz+0Z8O9E8VPoKTX+pJE2ya+0+Pz4IX/ALv3tzbf9mvQfDXjjwn4sgV/D+v2F8zJvaKKX9+v+9F95a/ODw/rmiWNz/Z95dpEy/xKvyr/ALLV1DTxNbNe2N6itGu+CeJm/dN/e3LRYD9Ht1Ffnv4a/aU+KvhMWto2qxa3aLB/qtYiaVl/3ZV2yf8AfTV6NN+0B8StXslaDUNOsGkXdtsbRfl/7+7qgo+xG+5VC+1PT9Lt/Mvr21tV/vXEyxV8Ral468d6ujf2n4w1mVdvzKt20S/98xbVrnV82d2uLm489v8Apu2//wBCoA+0tT+MPwz0ptl74w05m/u2u64/9Fbq56+/aJ8AQL/oK6tqI/haC08pW/7+7a+R5mSJGS58pI/v/wByq0niHQoLbZ/aaJt/hi+bdQB9Lat+0y7Wn/Ej8IYZlbbLqF6qbW/3Yt//AKFXl8fxd1fU7mXU9Tt7efUPMjlh1FF/fwbZVliWLduVYty/Mqr838TV5hN4osnRfsdpe3X+35e2qTah4gaHZbaI6ru3fvZN9SUe2SfGb4kT6lHcSeImZPuta/Zo/K/4F8teh+Bfipd694t0vw/eaZbwNd+e7SxM3zN80v3f+A18c3niPxhY3KvLbrFGrf8ALKGvUfgb49TWvjZ4W0+5tNlyski7ol+X/j1lqgPs+5uZLON7iO3nuXjTckEG3zJP9ld38VcbrvirQvE8QsdMu83cTWzTadeRtBcx/v1/1sEv7xf95l2/7VdH4gubiz8K6pLaytBPHaSNHKv8LbfvV8ia94/1jxrcwaZ42238Vt5f2ZrO2tluYv8Aebbu/vfd2/8AAqkk+svDbae2if8AEvlt3gWSRN0DLt3f3d3/ALLXY6U3+i4/6aV418GZbSXwHdxaek/2a21Gfy/Pb5lWXbLXsOi/6mX/AHqANaim0bqokdRTaKBcw6iiipLHUUUUFBRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQB4fZwSwW3715ZZ/wDWySt/y1kb7zVW1Zv9Gj/3q0m6Vhao3m3P/j1ARKKtRTaN1Zm8R1OptOoLCim0UAOoptFADqN1NoagB1P3CoqGoActSx9KgWp4/wDV0EnsfgmLyvBlov8Ae3NXRLWZoEQtvDVjbn73kq3/ALNWr/BWkTkkFZOpanbafGol/eyyfLDBE37yVv8AZX/2am6pqS6fFGkUTz3Uvyxwf3v9pq+W/jN8a/sZufD/AIXvln1KZfKv9cimZYrb/phB/s/3qonlNv4p+KLvxLqTeB9BvXl1Zm/4mN5ZttttPg/ig3/xN/eaqem+DvD+laJBZRWUFwy/enZV3M3/AMTXG/BezvYtKu9QltGggnZXjaX70v8AtN/s16nuqZSOiETktQ8E6ZeborF5beRv4W+da4LVrPxB4H8Q22oWN7axTyLtWVfnaXb/ALLfMte0MtZOqeHtK15Ft9Xsorpdvyoy1HMHKYfh/wDaJ8YaR+51y0lv4F+T/nr/AOhbW/8AIrV6H4d+LXwy1y6/0V5fDupN94WM/lbm/wBqL+P/AL9tXkmofC1Ikb+yNbns/wC7FO32qL/vlq4TXPA+txP/AMTDw/b3kS/els/3u7/tk1a8xHKfcNjqetXgMmkatpGuxquDCW8iZfqy7l/76jWrf/CVWttIkes2t7pMn968i/ddP+e67o//AB5a/P3T9e8W6RqSxaD4lntWg/1enXy/d/3Ypf3q/wDAa9M0H9qjxn4YH2fxZZfbo12oro3m7v8AgL7W/wDIrUEcp9rxyJLCs0DK8bLuUq3ytWfrWi6R4h8PXOiavZRXthdx+RNBL/y0WvCPCPxt+FvifUYEsbi48NXtz8zJZ/uPNb+FvK2/P/3y1eq6fresTIG0PV9H8SxfxRM32O5X/vn5W/75WgOU+NPi18FPDmh6re/8IO9/YKt2sX2GWTz4F+Zfut95f++mridW+EOvWOjxXui6nKs/l7pFiZkr6S8Ua9p7eIZ11q3uNJn+07Fgvodqs3+zL8ytRJYxRWcf+1861MpSLjE+N5rPxbY362+oaV9q/wBpa7HT9f1j7HFFZ6O3mquz5pGr3y40GK8mbz4ot1S2vhXT4k+W0i/75qOYvlPEI4vGd588EVvb7v7sbS1eh8E+LdQ/4+dYv9v92JliWvc4fD0X/PvFWhDpkUX/AC7rU8xXKeIWfwmi/wBbc73b+Lc1dPZ/DTSonX5P4a9RWxi/uVNHBEvyVZBw9v4HsonXyrT+GtCPwvEvyfZIq637NTvs8VSaHAat4QtLm2ZJ4U+78tcJ8K/DSaH+0zpEsSbVgv1i/wC+oq9zvIv3PzbP+BV41rWoaJpHjyS717U3g0+O7tnkWCRknlVdu5l2/N8v+zS5hTifXeqRPeeGNQiXduktJ0+X733Wr83dL8cXdnNbf21bvLtVYml27G+X/wBCr7l0vUdY1rR57vwB4707xRYsrbbXU/KeVf8AZ8+L/wBmX/gVfN/xA+H1pPoM9xFaRf6jft3fd+9/F/Eu6q5jI9u/Zp17TNe8B6zcae77YtRWLcy/dbyF/wDia6b4ifEbXfAWsaN9ht7K4tLtZGu4J12fMu3+L/gVedfsk232HwZ4gt2+VWmtpf8Ax1qP2rNTvdD8MeFNVsYopVW7nin3L/eiX/4mrJPcfht8VNC+Idk62UUtjqUHyzWNy/z/AO8rfxrXodfnD4R8dSref2nodx/ZerW372Nvv7v93/Z/2a+w/Anxi0/xdoSQXNpKPEqr82lQLuab/aX+HZx95vu1RJ63RXK+FNU1LWdOnutUtra2mjupLdre0naVF2f7TKuW/wB1VrqqDMKdUdOoNB1FFFBQ6im0VJQ6mn79OooAbQtOooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAPFWauSvtQtPt/wDx9xReY2xfm+9TfH3iX/hHPCvmxebE08ip9q/5ZQL/ABM1fL/iDWtQi1iO40+WXUpZ281Z54Plb7275f725v7tYTqgfUCtu/j83/x2nq1eA+DfG13oOsR/2hdy3ttd/Pc7oPmX+7t+avcNL1W01WwivdPfzYGpRnEulPmL1O3VHRWhuOpzNTabQBMtNZqFpzUAFFFFABTqhp0jUASVPD8zqlUo2q/pq+bqtpb/AN6ZaCJHvNo3l2UEP92NV/8AHaydY1r+z/3MTLLc+XuZZW2pAv8Az1lb+Far6/r9vpdpOizW0UkcW6aec/urZf70rf8Asv8AFXyN8SPitceKL+fRNDur9tCkk+ZG/wCPnVJF/vf9Mv8AZrQwLvxc+MUur2d7pnhDU7p7Td5Go6sq/Nff9Mov7sX/AKFWJ4J+HKam9trfiO0VIlX/AESw/wDZpf8Aao8B+AksXi1jXLfdd+Zvjg/hi/8Asq9WhbbbVEpFwiN0+JLZGiVNq/wrV9WqlB/qWqdWpGkIk26oI/8AXPUtNh++3+7QWEi/ItDRebeVItPVfnoMuUxtW8OaJq8y2+oafFdRf3Z13VyGsfA/w/fP5ui3F1YSr8235ZYv++Wr0j79zVlWoDlPmjXvhP4g0pF3aPa6taRt5v8Aof8Arf8Av1L8tZsPijU9IuWl0jVbrTZ4/wDV2d5u+X/gLf8AtKvqiaLzYW3f3a5nXvC+majojW9zp8UsTfw7aoOU8E/4Wf41ttE/4mF39qgkZZW82Pdu2t/31/481fQVjP8AbNEtLvytvnxrLt/3q8e8SfCbTINEk/s+4urNWZW8iKf9197+7Xs1jB5Gg2UX8Mcap/47QESKOD/SV/651rrB86/7tZ9r/r61o1qJGpH5VO8rd8mzfUtFQBzfi7xL/wAIv4elu7SJZblpFitIm/5at/8As1laX8VvDWppKk8s9kse2KPzfn83d/dVfmVd396o/itIi+CYN1v5tt9rg3SrH/qP7sv/AH1Xz9HPbrMqafdpE25kW1n+9/rW3bf93bu+81d+Hpe0pyOOrV9nUPsBdjIr/fXd/wChfdqRvuVDYu/9m22598/kR7v97b83/jtTfe+T/wBBrjlD3jpgVLiLzdqf3q8M+Knw5TWtVg1uL5b2Rltdyr95mb5a9hXxRpU+t6lpvm+U2mwLdXM8v+qiX/ao1pbe6s7K4WWKWNr+0dWi+ZW/frRyk8x4R8P/AIZXuleM/ter6he2TL91bWTyt3+83/stew+JLPdolzFsT/UNtaXdub5f7y16nrlj4f0+wW71f7Ha2UDSJI118m5m/wD2a5KTTvD/AIosFfwrray2k6t5e7dtZf4tu75v/ZasnnieU/CPWtC0rxI2n33xAbQdQu7SPyPmj8pm3fMssTLtb/vrdXd/ETT9d8R2a6F4oTRr+Bf9Itr7TmZPNb7vzRNu/wDHa+fvFHwP1uxmn1DTJYFtJG+ZWb5V+avX/hX4T/sjw9BLPqF5dXO37srful/3Yv8A2ao5g5TwHxh4M1Dwvrf2uxS427t25f4a2/BfjOVdXtrqyvWs9UtGVo5Fb7+3+7X0P4g8OW+r2bJKlfNHjTwTd+F9Ya9s0ZImbduVfu1UJByn3N8KPibpXjfRfsMixWusWy/v7ZflWQf3ol/u/wCzXp/8FfnD4D8YyxXkcsd6lhqkbebDOrfxf7NfaPwu+KVj4407+z7hfsuu2y/voP8Anov/AD0X/wCJrU55HpdOWm07+CgY6io6kWgB1FNooAdRRRUlDqKKKCgooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA+N/jl4suNF8GW2mReV/p7eVI0q7otu2vlK41qL7TH593+/WPb91nX/gVa2pa1Y+JdHvtT1HxHF9pWSNJ1lkaWe5/3fl+6v8AvV59dSy/af8AVSxf71cv+Iw5jqLPVf7PufN/dS/8tfN3fMv/ANlXvXwf8WS7ItHlfzY5490e5t21f4VVa+WY5/K/j8pf4mau88M+I/I8qWK4liaBl+ZfvS/3lrKUQhPlPs1Wp26L90n+qZvu189x/HXxHF5UraZYS2m1XkZY2+Za5LVPifqtz45l1vT7v7H++3xqszPt+Wq5jp9rE+tKbXzna/GnxXp+pRS30sV5Y/M0beXt81V+9u/2lrf1j43affaP5ug3H2K5X/WK/wA/+7Rzj9vE9vpy15X4F+J8uq3NpZa48W6fb5c6/davT2b+Df8AK33avmNOYl3U2iomatix9IzVHvpjT0FE++q0niFNK1vS5ZdQisrZp/395L8/lL/sr/FTWnrxX4nLe6/4htNH0zbPP5fmxxf3fm+9QZzia/jr4qah4z15fD+ixXTaM1yzw2O7Y1y3/PWVv8rW34V8E2+kar/auoS/atSkXesv8MH+ytO8L+DrLw9DHKuy41Bl3TTt97/d/wBla62L7lBHKSrVmT/j1qrD/wAeyVak/wCPWg1HQ/8AHsKnWqcP8H+7VxP9StAEm7bUcLfI1Oam27fuWoAmWpKhWpKAHr0qVetRK1OZqzAlrP1D/kH/APAquVXvP9TWgHPeJl3aUqf7tbEK7bCBP+mdZPiD5rOP/erSb5dK8r/ZoAI/J/8AHq2Ff9ytYtr/AK2KthfuVmA+nVErVLQSY3iTSJda8Nz6VFcfZ5ZFVY2Zd+1l+b7teK6x8MvFFmkG2Wy1e2add0UVt5UsXzfK3zNt27v7tfQe356iZf3y1rSqyj8JEqXMPt4nisI7edNjKq7l/wCA1I33G+fZ/tf3aFaj5P4vu0+fmK+E+aPEkSWPiTV00HW9sE93PEsE/wA8UrN/r4Pl+b/W+b96vSvC95ruofCi5S5+xP8AZLuO3sJf7yxTxfe/4FWT4w+HMt94w1nVdPtEsop7T7U0tqqvLc3flSxbfK/2l/irQ8C6ZqGmfDTUL28ll8i523VtBLGy/Zo/lbb/AMC2/wDoNdMpRlTOOMZe0Oq+Iuq6lD8RNItvEa+H1itN1/BBdSt9kvm3bGZ/l2xP/vfLXPSahb33j+51PWtV1Tw1p7R/bVaKdr+K0nb5fNini+WJf/2a7r43eH9Vns9N8d+HLdrrW/Dl21x9hVfNa7tmb97Eq/xfwttryzR9Rstamg8Z6Lcabb6fOuydfCl3/ZdzE395opfll2t/DUx5eUJHpWl3kXijwN/aG+C4ljaSCaW1/wBQ0it95f8AZZfmX/eWrOiwRLZr/vVU8L6fqd54Rv8AWrLWvN02WbdDK2nRxfbof+e7LF/EzfLurm7r4qaVoPieXw/eaZf/AGuNo/L3NEiyqy7t3zfNXPye97prCXLHmkeiNFXLeIvD1vqthJFKldBY6rZarYLd6ZcRSwN97a3yr/s/71TNT5eU1+I+RfHHgfU/DWpNe2KOke7f+6+8tWPCPjO7/tW0uoLpLPVLaTzYZYm27v8Ad/u19HeINBt9VsJUlh/4DXzN488E3fhrUmvbPckW7f8AuvvLSjImUD7m+FvxVtfHNh9gvNlrrkC/vYP4Z1/56xf/ABNemr1r82vBPi+4j1W2aC6lg1SGTdHPA38S/wDs1fbHwr+KVr430r7FeeRb61bL+9gib5Z1/wCesX/xNanPKJ6fRTaKBklFNp1ABTqbTqkodRTaKCh1FFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAH4safqctjqX7q381v7rL92nXTS3lzH5rxReYv8K1DcS2v2byonl3R/Nu2/8As1Njn/0b/rp/z1Vn2tWEjnIpv3tzFD9o83zP7y10FrLaaf8A8vEtqyttb5futWQq+bcxyy/3fvfeqSNfK037R+6l+bbtqJAaEOq3cU0ssX7qfbsX93uqovm3k0vyRXEjfP5qrTbWW7/5c38qeVdu7d5Ssv8AtNUmnrFL/o8r+VH/AHV+Tc3+1UgXo/Nihji/dRMy/KsrbGb/AGv92vU/hb4O8H+MdNu7e8vdRi1e223H/LNFiXd/D/erh1sbRbmC0kt5bX7v3vvf5/u1seCdX1DwT48tHsbiK6tJ2WK5WJf+WbMu6L/0GojLmLidBpfhDbqtpb6hqcV+q23lWH2GRvInufN2sqzr93buVv7tepxxXEH9hWXiG3+z/YmWJfInafzI9u5fl/vbv4q7SZdK0qwa4nit7K2jbfIzbUVf9r/ZrjtevotT+IukWkUUrLaSKvyt93zd3zf+O0zoiemK1NbpVSmebXUblmRqqST1G15aLcrb/aIvNb7q7vmasq617T4NSj09tTia7n+7B/E1ZylylF6aWsK3s/8AipLm9/dbvLVPu/eWtRm3VBZ/Nfyf7y1PMBpD/j5X/dqyvzVU3fvpKJtRsraaJLm7iiaT/Vqzfeo5iTSWpJv9TXM2vizR7zxPLo63EUVyv3U+X5q6SZvnWiEiSWP/AFdSLUC/cqyv/HvWxQb6jt2/cs/+1RI3yUy1b5KALStUlQK1S7qCSRWp+4VAtOagon31BcN+5/4FRUE/36AMnXv+WX+9Wp96z2f7NZev/ctv+ui1of8ALH/gNADreL51f+61a69awbX78H+9W2rUAO30+ot9PrMB1FFFaEjv+WLf7v8ADXkug+KPEf8AaV9e/wBoT+ROv7tLxd8HmbtvmwS/w/3Wib5t33a9X/3a5eTwZo882qXdnF/Z0t//AKyezb+Jvm3f71OJEiWx8VWk9/HbxWiNBJc+VDLB/sr97/vqtJp9M8Q+GLu0tr3yvOh+Zvl3KrfLu+b5a42+8IXukPPqHhq3sG23K3UeneX5W5Wi2zruXcvms3zfdWix1NPDmqtp+r2V/At/HHBC0Ufmqrf3dy1tyxl8JlzSid7H4v8AiBpT/wDEz0nS/FEH32ls2+xXP+7tlZombb/dZaxvI+CWveKl1DWtHstE1mdl8yLWrb7G07f99eRL/wCPVyFn4o1CxhsYrN3e2vVjiV/9bFF8rN93+996u28Ua9o+i2a/21aS3UFyrM0US+aqx/xMy0vZSiTzRkeo3SRLps8UGxFW22R/d2/d+Xbt/hr5U+JF9FL45VIHl3LDAk+1Zdqtub5fl+X7rV3GmxeDF1KR/CfiO60a5jbbJBp1y0UDL97bLE26L/x1Wp3ij4c6V4sRtVgSK11tY1S21FPllX/e2/eWilLllzSFV96PLEh+DsUUHg+7S2/ivW8z/er0NvuN8+2uJ8C+B73wnf31xc67LeW1yq7YPI2qrf3v7v8A7NXbN9xqmrKM5GtKMoxOAh+KXh+5ubmJv+WV2trDLE29p/7zMv8ACqtW3r2h2mp2EqT2+5WX5a8G17TLf/hPNW+w2Usq/b2iVlX5mZWZmVf+BfLXt3w1ltLn4XaW9t9qSJVZNs8nmt97+Jq1qUo+zJjVlzHzn468C3vh7Um1DTIpfKVt+2L7y1b8F+NrvzrS4gu3stUtG3wTr8u7bX0drmh2+r6bLE0Xyt8lfNfjbwBe6DrH2vT0fymk+Xyv4WrniXOJ9geBv2h/BusxW2leLtZsNC13btdbktFBN/uyP93/AHWr2e3kjuIBcQTLLHINysrL83/Alr8ptSvLv+2P+J9aS2c6x/N+73K1elfDvxr4q8O+L9Hbwn4ontdKlmjiubO2k822lXd/zy+ZVb/d2tWpjyn6MU6oo2T7i1LQIKKbRUgSUU1adQUOooooKCim0UAOooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAPw7aWWW58n+H/x2te1vIv7NkilTzW2r5f+zVHyv+Wsqfu6iWXzf937q1lIzL32mKL/AFtWfPintv3SeV8v3az7qL/Yl8yRV/df3altWig/17y+XH/s7qylEzNaa5l1DckVlF5EECxSSxQbPl/vNXW/DnwZL4q1iWxill+zR/K06/L5X+V3VyVjqvkWC/6r/Wf3fmr3fwX8QdK0HR4/I0m3+6vmSxSbIpZ1+WL5f+Bbd1YSlylw5ftFTUPDmmt4ki0ye036fpd60DX3zbp1Zf8Anr93918teqaP8N/DWi62uq2dvL5qr5XlTyLKu7/nr/vV4vefEi7vtenu9Xiilg8uSDbPH/qlb+7XRR/FvU57O00/Q33rBGqSTz/62f8A2aj6xGJrGdM7jXJ9Vtry7uGllv7KOSR57Hz93ysvy/8AAfvfL/eqp4baK+f+1bOX7F9mhbzN0Hmt93/9r71eXap4l8QXiXdvPd3H2ZV37Wbfu/u1zGqeONVV9i3EVusqr/qG27l/3ayjPmlzE+1PqXwu0X/CNxXdtd+fBczyXC7lZNvzfd+atTdXzVpfxL1Dw9ZxpZ3EUrSNsmgb7zLXoWj/ABGt4kkTWr23lkaPzY0gX97/APY10Uq5vCrE9BvFtItbtrtniiaNWRWbb8u7/wBBrkvD8EsHiS71DWrjzb6T/R1Ztq+eu7cq7f8AdqLWp/DmtXllqEt7E8DKrN/H5v8Adib+781c9oc9pbeMINQl0+K/vr+7ZIZ4tq+VHt/vN975f4aJT5g9qei6lq+maZ8+oXsVkv8AenaqFj4s8LxW32iXWLeJYm+bc3/jy1y3j628CXLy6hrWp7NSVdqrFdt/wH5a8V1TXLf/AISRrfSv9Fgtvl/cMsSt8v8AF/eqJVfe5SJV5H1G3jHwutz9nl1i1ilb51Vm+9XEeIPHVpea3BEt3FarBJ+7WWHdu/2q8Yk1q915P7Mnu/Kj2ru27fvf3qLzYttsgvftkW3cu5dsrSN/D/tVlL2hnKvKR7DH4/0/Rb+D+zJU1JvMZ2lZdjbW/h/2lr0Hwz4vtPFkLXEFldWrR/3vutXyFqGqva3NtErxXDR/e/d/Nu/u1r6X4x1Ozv4LuJ4rdlb5VirWHMHtZH2irbasxt/o1eV+CfiJFrUOzWrjTbXav7iXzNnnt/F/s12UPjvwZc3i28XiWyeXd8vzV1e3ib+1idBNKkUMjv8AdVd7Vn6XrWmagmyx1CC4b/nlFJ8y/wDAa4n4hfEGy0HSvKtpYri5kX7qsrLt/wBqvCr7xDaRJFcS2TxSyN+72r83/jtHtYhKrGJ9frUu6vkvR/ifrulJ5sHiDUreBW+7eNFdKv8AwGXc1eg6X8cNVW2WW80q11a2/wCfqzb7L/5Cl3LU+1iEasT3BWp+7dXntn8YPB86R/2g91pHmfda8g/df99Rblrr9N1jT9VTzdK1C1vV/vQTq9dBXMadDUzfQzUFmF4ib5LT/rutanyNbKjfd21k68376P8A66Vrt9yL/P8ADQAkflNMrxf3ttaStWPa/cX/AHq1o2oAnX/V05WqKn76AJaTfSUzfWYE9FMVqN9BI9qZHFudU/vUK1S0AYl54X0e+hbzbKLzGWP97BuilVVbcvzL/tM1ZHj7w1e+IbCy+x3CPPbTb1ilZkib/aVl+ZZV/wBquypzVfMRyRPM9ctntbmC4vtPluG+xQI08Vssvzbtrfd+b+L7zfw1T8Lz6g3iGL7HrF/Bctuiu7O6j+VZIm+ZfK/5ZblavSriLd93f/wGq8en2X9pRXv2eJpV3Osqqu75q15iZUv5TGs/HSQJZf2hp9xL9p/dTSwL8sTfeVa39J1/TNchV7OV/N8tZfKlX/armbjwK8VzB/Z+qskDR+VcxXX73z9rblb/AGdu6jwb4e1XQfEl8ly6NbSQLtlVv4v+eX/Adv8A49V/uyI+0jIi8VfDTTNcdtQsYrfS9Ua5+0fblg+Zv71avgHQ9T8OeCY9M1WWKWdZ5N0sS7Fb5q6aisvay5eU15Pe5hrLXM+ItKt7nTZ3nTbXUVUvot1tL/u1JZxN94Q0nWtK037TaRSr5f8Adrtfh7+zH8O9PuovE+oR6jq807efDbSy+VbW3+zsTbv/AOBbqpaO23w9An91q9g8KancReGLZf7PnlgX/lpbMsv8X9371OJjOJ2Ea7UXbt2/w7al21StNQsr2QpbXMbSD70e75l/3lq/WplyjaKKKBBRRTqACim06pKHUUUUFBRRRQAUU2mzf6hqAJKK8l+Kfjo+FdEnuLbVorOSNVdYovKluZ2Zv+eTfdX/AGq890/9onXb7w5c3LeGH81f3S3n2SfylZl/+xoI5j6corgPhzceMbzQo9Q8WTozXK+bFA0SxSwL/tbPlbd96u8zQPmH0Vl6prOmaNZG71a/trG23KvnXMqoprnfHHxB8P8AgXwxHrWtfaLi2nbZH9nXzd3/ALLQUdpRXzCv7U8Wp+JLaysdHXTtLbzPPupZGll27G27fl2r823+9Wf4Q+OOq6X4nv7jWXl1vS2t2uJJZZv3sHy/3V+X+6v3VoI9rE+lPE/iPTfCfhO98QauzJZ2kfmS7F3NWF8PvF3/AAmfglfErCCKKSRk2JuTy9v3t3+1ur528efGbw/8RfDv2bU9F1TS7FZFWNvtapub7zN/D/4823+9XnWpeM9M0zStQtPDk2mtcxs3l6tdR/6TKu3ytvyt5G7/AGl+VqCeY+8r7WtOs7e2aW44uW8qEqu7c1cV4k+LXhHw5dvpt3q+mLdQSeXOlxdtEI2x93dt+Zq+J9Q+JHiC8h0tP7YuvMslZbZrVmgaJv7yqtUIfiTcSr5fiC1tNbRiX8u9mBbzM8yM8f3mIbFBPtT51X/iYfupbj/db+9TWaWD/nlujb+Gqn2mX/lqnm06O5l+0/crMs1o0+3XMsv+qgVVRtrfN/vUWbxQX/724l8r+LatZtveeV5sWz5fv0SRf9df++aXKBcupf8ASfNieLdIrJtWtLR9Q81JLfyvKiZWf72/c1c+q/7FS26+R5nzS/vF2fNWU6QHVW/iPULPzJftEXmr/Cy/NF/e21qNfRT3kHkPaxTsu7/Rfn3f7y1yFmv+jL97zN22OJl2rWrG0sFhB572crLJ8sv3/l/y1cdWhEzNu61D7TqUXkSyytI2xot3zM1W7rStPidZVtLqK5X/AFi7fN83/e/2qo28GmLN9tnuJYlaTyv3Ea/N/vbvu1Ot9aWe77K8srfdZfv/ALv/AHa5Zc32QM261OKxsFSC3tVaSRv9Uq7vvf8ALWsKPXLjTJmilt9rLJv2yqu3/vmuqbWvP1hn+xaXcT/8s7qdV+Zf7rVUbzfEe2Jopbq03b93l/Mv8W3z2+ZV+9W8KvL9k0Leh+Ibuew8qK0/dSSbmVpG+b/Zq5qGoS6hueDUJ7edpPl+b5Ytrfxbv/ZaxoZ7jT/9Cs7SKdvM/cSrB83+7urUt9au7O5X7TFEs+1v39zt3L/tebu+Wj+8Y8w63nezTzZ73zZ2+83kb938O2sfytHlv2ililtZI2+6zbq1pNXl+3tbyv5rKvmqrSbtzf8As1Ok/s+8sGia3tbi+k+Td97yF/3v71RHm5veKKV5FcWeqx3Hm74Nv+iS/u3+X/dq9by7bZXs3it/M+bbP8/m1T2xQfuoLhPM/wBmPb/6D8tZ+pavFKi26vdSy/7TL83+zW0uaQHQXWzU7Zvkt1kb7s8sf3v9n/dqtDLo+mQyXHlLcRN8rbo1+9/s1zayxJM3meezf88Gk2bf+BVWW6SeGP54mlZtnlNVQpAde2vaPO63EtvK0H3PPb91t/2dv8VPur63ndprbT5Z9v8Ae/u/3q428neLdFbRfumX/lrBUFxeagqL5/8Ad+WtYUImh08mvXDQyfZt1uzfL5TbqxrjWL2J2t1u/K8z/WVkLeeVc7Jfvfe+9WrqS/bPsnlfKrfxbvlar9lGJmaMl5d3Nz9iV/NXcv7r+H7v92tWxvntpm/sqKDymX5ol/h/ut/vVz+k6U86SJ/dq81nL/aUtuzyxfd3fL96o5STq/7embRJZd88FzGu/wA1l/cN/ssv8LVztv8AEK385XudKt4r5fuzwSeUy1N9j32bRSu3zf3fnX/gVc9dafE3ybP4q1oR5TWEj2DQfjXdwIv/ABUs/wAq7PK1FftEX/j1dpH8fHsYYLi+0qzv4G/5a6dd7f8Ax2XctfMUmh7arNZ3cX8f/oSV1cpr7U+ym+Imha4LGW2+0WrMy/up4f8A2Zd1eif3v7v3q+NPh/F4ruZtNuIr3/Qm1FbeSKWPf91q+yY2+7/s7aykbBH/AMfLf9dK1I+tc3qTt/Y7PFv8zzP4axodc1Wzdf3zf7stMfMehfwUitXK2/ix/wDlvaO395om21qW+vafP929eJv7s/8AFQHMbe+kqhqDJPokjxOr/L95f4a46PVdTs0/dXrMu77r1mHMeg76F/1dcfD4xl3ql5aJ9370VbcPiHR2SJ2uNkrfwtQHMbS9akWsbUpUl8N3LxOjqyr8yMtcva61qdj8kV2zL/dloJ5j0GjdXKWvizdtS5tH3f3oq14de0eX712iN/dagrmNGT5kqNV205mRofNT5lqNWoGWVopq0UAOoop1aANpt1/qadQ1AGXpPzabKn92Zq87+JXiXxx4S8YWOt+Gr3Uorb7MqXKxQebAvzfxf3a9B0f9093F/tVbul3Iu6lCQpHmfh39qe6WJbfxj4fs9Zi/1v2m1bdKv/fW3b/301e4eE/jT4K8Q+RFpXiX7HIy/wDHnqas23+78zbW/wDQq8q1z4aeCtedpb7Qoknb/lva/upf97dXD6p8Fr37MqaLrEV1Ev3YL6PZt/4Ev/s1a83MZH2vDq+60+0zwFoVz+/tpPNib/vn/wBmWtS1vLW8j820uElX1Vt22vz2tda+LHw5817a71mwjX5G81vtUG3/AHvm/wDZa73wn+094r0zVWuvEHhzTdbhj/cNdRSNFOv+63zLt/4CtUSfa1Fch4A8dab8QvCEHiPSYLqC3klaLy7lV3Ky/e+7XX1JIUUN0+9trg/HfxW8JeA9JFzrF6ssjNtjgt2WRmqgO8or5ch/anvtX8WRWnh/wxa3Vl/FbSXf+mMv975flWvT9D+J/wBp02XxHr50nTPDq/uluXmbzUk/55Nu+83+7Ui5j1RvuddtUv7RtGuFtFvrbzm/g81d/wD3zXlfxF+Onh3wE9tC9lcal9pTd5tmy+Wu77vzV8t2/irRJZtQ8RrrdrbyfaZHtLWBbtrxml/5assW1flX+9QHMfe91fW9mi/a7iKLzG2R+a2zc1fMXx6+NOu2eqtoXgfUEigg3RT31rMrsrfxfL/s188eJPEeur4kubK212XWbn7zXn2lv3qt/vbq5S40jXdcdvsdp+9jha4u/K3LtVf+uv3qjmM5SOgutVi1q8uXbVZZ51XzWaeRVln+X71dJofxN8S+ELmK3ndrK0tmX/Q1nntWb/vr5drferi/+EK1eDwtd+J49K1RrC2kjg89422zs27b8zN8u1lb7tZrXNvHctpmoaf9jVV3Mqx72Zv9lvuqv+7VkH0PeftEy+M4dN8NX0raDZbl8ye1knlnbb8y/dZf7tereBPj5pt5fS6Xq+k3tvY2CNu1ySZpYtqru/er/wAsm/3q+GbPUPDS3LJbaZK7f3vO81mrUm8R6x9gliu5bhINv2dp2n/5Z/wr97/ZWo5i4n1N4u/aJ0fxP4lttF0jw7o1/bR3caRz60u5o237ZJVi/wB1q8R+Kniy31XxOtvfRfamtl2Ryr5qKy/Mq/uG/wBR/D8q/wB3/aryq4itIn322p+a3y7vm+9UV9cpK+xvIdv4f4dv/wAVTjIOYnj1CXTLln81/mXZuVmrZtda1C5sP9Bu0giZtm/c3zf7tcEzJ5zbpWVf7u6pft3+gfZ9/wC6Vt61oQdNcaq/yxT3E/8AeVZfuru/2f4fu01bm3lT9+8rN/eiX7tcpHef6Svzu3+7U63Mq2zLFcJErf8AfP8AwGgk6Zr7zXV4HuPIjX7rbf8Avqonn0y+b9xDdTMv3mWub+3S2afcR/M/vfxVKNYuDGYrZmtV3btitQUcI0/m+V5v3v7y/eamsvl3P7r7sfy1rx2dpP8AupUi8+T7qrVOS28j/dj3I0S1hzGxnMv+ky1ds7zyP3X2jymj/wC+WqW1n2/uvs8UrSL/AMtY/mqnJB5v72KmBeaKL97DKkUvy/eiarNj8s3lXlvLFu+7Kv8AdrNt4vKtvvy1ZWWX7Tv2fuv4t38NZgd14dvNP0Hw9rsy3W2e7g8qO1W081ZfvfLK38Nc3byytcxP/wAtY2/hqC3n+zeXF/rf9n7y/wCz/wACq0tjFL5nmWnm7f8AWfM3zVlOX2TM2I9V8q2+0faPs8/3GWBvmlVt33V/hWmx31o2pQXEVxFFFJ/rNrf/ABVVl06JrBXlt5YovMbbeL88Tbf4dv8ADV7+yPPma42JFHJt/er/AHv9nbXL8IFOG8iZ7mKeXyovM81WljV/8/8AAavWOp/bJtn7rzY/njWKNvm/4FuWs+aD7H5X/LWD7vzfwtUEM8M6bJbu6Vf+Wf8AtU4x5jQvaprUq/6PF5rN/Eu75WX+7Wba+bvilnuPNgVfN8hm3bf92s281CKeFdyRRT7t7baNFvponaXypZZFb7yybFrf2Rmb9xcxedE8Vp5qybfusyqqq3/fVNvoIorz7X/Zmxl+T5mrLa8lttVaWdP3cn3Vb/7Gm3E8zOv+7/E1T7I0NG+ud2iSfJt+b/URfdrAt7lFuYop/K2/e3S/Pt/+Kq7cNcLCtvZ3cUv8f9xYv9r/AHqyZIJVtm814v8AdVvvNW9KBmak0Wnt8+n+b5C/6zdVZl+x3kTtb/LIv/fNVFaW2/dbPN3fe3fw06O5iq+U0Ne6gS+hgfSrKeCX7kiq3y/71eueCfh3pnxBsPtGr3vlSef5Wyz8vd8q/dZtu1v+AtXjlrc+Vcq6vvi+581fQHwj+Jej6Lon/CNX1la2dpu3/bLWP73+9/eqPhKPH5vD0TeJLlJf3tstzJF5tnIr7dv+9U0mi3EEK3dsksvy7Vbb93/ar6A1zTNKi8K6vqeh6rZT6XcwN5cXl7pVb/ZlZt1eb2K7bBUf7q/JU83MByGn/wBoaZCyS6fO+7+KKSi3vrKK5llaVYtzNtWddnzVt6hcxRbooP71YUkXmu1bwjEkuwypOn7qVZf+uTVl6gv3f96nNpFo3z7Pm/74qO4tns/I/wBNuJVkb5VnbftrUCTaKqXC/eqfz9QX+CKVabJcps/e29xF/tfw0Aey/CGzib4e6a/93VG/9Cr6B/j/AOA14d8HVT/hW+mvE8W1r+R//Hq9rrKR2R+E82+OU8sXwfu9rtE32uDb5TbP4mr580n4ieNdFRUg8R3UsH8MV4vnr/49Xv3x4+X4LXb/APT3bf8As1fKW+mRUPYNL+OWoLtTV/D9rdbfvNYzNA3/AHy25f8Ax6u00v4u+CdT2pPdz6dJ/wBPkG1f++l3V83+bU8LUEH17pep6fqEP2jStQtb2Jv4rORWq6zV8eQr5U32hfkk+/ui+9/31XTaX8RPGulIsUHiC4uoF+7Ff/v1X/vqgD6bamyfcWvGNN+Ot7EnlavoUF1/eazkaJv++W+X/wAersdN+MXgq+hjS5vX06Td/wAv0HlL/wB/Yty0Ad3G0q/Ir7F/iWpaoafqGn6vD9o0q7tbyNfn3WsiyrVzfQSOj++9NuPlRakVvnWiRaAG29y8Cb7Z5Ub+8vyVoQ+KNQtk+Z4Lj/rr/FWW3y1BI3yNUSLiekaTq/8Aath9oW38hd33fv1erhNB8Q6fplt9nvPNT5vvf3a6q11jTL7b5F7E27+Fm+akamhvp+6oG/2qF6UFFmmt9ym0m+gDN0tv+Jxcp/eWrl191qz7eXZ4kk/651pM26giRWmX9zHTo1pzLQv3K0ENmX9y38VYGi21lBrGqWi28SrO25oq6KT/AFLVgxssHi1nb7vl1QuU9l+ElnY6foN7aafbpar9p81ol/2q9GPSvBfhL8SPCl542vfDMGp/6XP88afwsy/era8WftBeAvBniufQdUe+lurZtkzwQZ2t97bQZSPXZH2xM1fIn7TOkeM4tUGu6NoN+2hQD/TZ4HjjWX/e8r5q1PE/7XOlT21xp+ieHdUg86PbHfNMqSR/7XlV84eJvjv8TdS0e58P3Pi3VJdGlk27Z2j82Vf7rMvzbaoy5i9pPiPwlpGlW2pz+F4LfV9Nk3w+fP8AaIlX+FViZdrbf9r/AMerG8VfFvxB4hv2fU9VlZd3yr/x7r/36ibbu/4CtcFH/pzq6xStH99l+aXb/wABqpfaY8vmvBLLF5bf6pl8r5akyOtm8WafFpX2f975q/P+9kZ1rEXxLaS2zW627bm+b5Zm+WuduLyyW5VLbT12/cZpVVmatRfO+zM9tbxRbtvzSybP++akoszanqtyipKiQf3dzVueHdcu9M1WK72WFxJAyy+VqMbSwf8AAlX5q5aOdPm824+98sjeWq1PutGdpVle1nX5I1X97/49QSe2WOg6xqHwy1vWtcuPD/hq5hb7aqz6pP59zA33Zdu5lZd33W+VlX+9Xickstn/AMfl7FdL/wAs2iZmX5v95au3WoSz2ECXz/alg/1bNVBYN1s13EiPLt+Xz/4aoDKmli86JFenLPcQf8e1397+FG+9T5FSWb7RK9n5m7eyxfxN/eqBpfIm/wBJ2bm+7QBpW946/urn54v7v96orjUNr7LNNi/3flrJkuUih8pfKlbd/rabHcytNsWVN3/PJaoo1LeWKC8jeV/vN80W6pdQ1PT57lv9CWLd/Ey7mqmuxU2yp5s7fw1UZvuvs2K1UBZ89P4X2rRu8q23+aj/AOzWfHPKs2xfkk/hbbv21e8+71Gzit57h2srBW2xS/PFBu+8q/7TNWgBJ81sz/P/AMBqZhqluXjDrFcZG6Jv4ePm/wDZarNpV7PoM+sW1leS6THJHayai1s0USySru8r/e2rUtvbX0k4RbaQkRiVWWFm+Vv/ANmgnlOdt7zyv3X2fzbmT/lru3U6afzbb7P9nliuYPn3ed92s6OLzbmL/ll/vNTpmll/19xLK38Sv/DXJymw7b/o3myv8v8A6DUar5X8dTLqEX+t+yRSqq+VIv8AC1UmXyv4PKamBdWf/Wxf/s1c0mWXzvKgTzWjX+9/8VWfay7fM/0eKXd/e/hrWVdu3zbiLd8rqy/3v7rUpATzRS/63zYpYv8A0GnQ3P8Ar5YLi6ln/wB3/LU2Oe78mL/iYebKq7Nqr8y/7NRXTReTHLF/wKVvlaX/AIDWHLzfEZmuviW7a5XzX+1f3vmVf9qtK61C01ezi2+bB5i7F8j/AJ6VxMM/kfweb/d3SfMtaFvL5XmxfaIot33YpZPvUvZD5StqH2uz1JYp3l+X96rNu3VPHdeb/q/3v/s1UbzUrtfNtNQt98bfd8/+Fv726qkd5/sf+PVcYFcp1EkGlTw/vbWWL/aVay/+XnZbI+3/AJaVShuZZf3XlSy/N92KrsMsts7IzxNP/FBdfL838NXyhyks1zFvVN8v+r/ebZPvf7q1Tm/dQqn8TNv835t1a83hfbbQXFi8V+vkNLIu5ty7fvN93+Gq0a6VL4YWWLzf7Q8z5trfL5dIsxpp/upE/wAsbb/lanRtuSp2bz5tjS/LRNausKy21x/vK/8AdrQkqfe/3akXrRJ5v/XX/wBBqJelAGhaxefW3Z7LG8W3eWJY/wDnqy/dWtn4a2eian4ti0rXvsvkXK+UrXTbF/8Asa9dk+COnz3n9saVe2txZLHJu8jdu3bf4fl21jIfKeV3Gr3tnZqlnLK9tc/8tVkVq2/t13BpUUX3VZfmlWuJt2RdSuYp/K89ZPvfN+9Za247l5bZkV7r/rvF8m1q54S5ZE8xZZqqRr87f71VP7T1CJ5YpXSVv+m8ay12lnoNk3huO9uftnmyMybrXyvl+Xd91q7izn46p6p/rrT/AHmrpbrRbeKw+12160qxssTLLaeU3/jrbaxLzT5XRbhPuwfe+9T5iOUzWWoJGl/v1oNF/t1Rkil/uUxn0B8IU/4tpon/AF+yf+hV7NI3yN89ePfCf/km+hf9d5P/AEKvX3/1Lf7tZSO6Hwnl/wC0B/yRW5/6/wCD/wBCavkxpa+r/wBoT/kjk/8A1+wf+htXyPJ0qomVUtrP/sVKs/8AsVmbhSrLVmRrLc1Ks9ZUcvyVKs+z5KjlA1ln/wBupVbb919n+1WR59Trc/7dHKBej+W582B3Sf8AhlgZkbd/vL8y11Gl/Evx3pSL9m8S3F0sf/LC+jW6X/d/e/NXFrPUvn1YHsGl/HfU4tv9ueGrOVv+etjctFK3/AW+X/x6uy0v4yeB9Th2Xl7eaXP/AHb62bb/AN/Yty182eb9KfuqOUD670/V9M1qHzdK1Owv4v8Ap1nWX/0H5lqZm2fJsr4++66uqOsi/wAS7kZf++fmrotN8f8AjPQ4dtj4jvGjX/lhdN9qX/yL83/j1Mo+nZl3Ir1UZfk+avHtN+OGsRQqmr6FZXX+1as1u3/fMqstdXpvxi8GXybLm4v9In/i+1Wjbf8AvqLcv/oNRygeg2eq6hY7fs13Kq/3a63wz4hvdTvJbe8SJtq/Kyba4LS9X0fXLbfouq2F+v8AF9lnV2/75X5q17PU7jQ7z7REm/d/C1IvmPTdwo3CuUtfG1o3yXlpcRbv4ovnrYtdc0y5+SC9iX/Zlba1aFcxHJ+616D/AGmatRvuVj3zJ/bFs8T/AHmrYkb56zGN/wCWLUQt8lQK3yS0R72f5fvUAWW2fx/drjvE2n/2reQWUV7LZxT/ACSSxSbG21pXHi/w1bOyXPiDTomVtjb7lUb/AL5rN1LU7K5+yarY3drdWytu83zNi/8AfVaClI8F8ZWdp8NPGElpoNxcS6hI2+0n8n/j2/2Yvm+X/ergtal8Strcj65cSpJu83/Sm/eyt/wKu98eL4l8S/EJnli8P2bNt8uXzotzfN/e/h/+J/u1l638N7fwpqNtdt4otdUv7yJvtMWlN8sH/TJZPuz/AO8vy/71LmiccjiVn1CdNltcWtxJOv7uBY/Nb/vr+Gs2P+1ZbmXT2t1T5vm+XZW2y6fA87p5UFtGv/L5ufzW/u/LVZvEcuqwtZW2m2sG3/WNBtTcv+yq/wAP+y1ZRq8xBWjiltrlUju4pW/54Mqv/wChUalPfSp/p2zav3WXb8v/AHzRNLFY2yxfupW3feVd22qn+l2c379FuN38LNurYCRtPinRX+0SxfN/Cvy09YNn+oeV4F/ibb8y1BeanLbXixLsiX+KJV+7/s0xdQt5XaXzUij3f6pv4aAHyQPPZ/2h5XlWy7vm/i/4FUDRXt5DGlrbyyru/i/irSj1f9yqWd2rr5fzLt+7WfdX0sXz+buX7i/LSjKQFxdQTT4WspdyNt+b5asW95FK+9nlf5f4v4a5dWlldriV1Rlb5WanTXkrIqM7fL/y1/hqwN2aK0n8xFeJdv8AFULLZQWzRNErsv3fNrIj1B4PufO1Tw6h58ypLbo8e75lb5qAGtZv53mtaL5f91f4qd/at3LYW1peXssq2yrFBE3/ACyjX+Gr1jBFfa21u2ofYlWNn+9uVv7v+7XP6gzrct/qn2t8yxNVATyN5r/N/wCg76m0/UEg89PsiXXmL5TNKu7yv/iar6Xp0GsTXUTeILPS/ItmuFW+/dfaf+mC/wB6VqZpvmzn7PE7bpl3NFuZdzf3WX+JloAlW2eC2bc9vuibZ5X/AD1/2qZ5Esr/ACp8391V3stTxy3dt5V2ybFuY2eNm+fdt+Vvlp/m3sUy3DW91a+Z5ixyqvlL/uq1UBqR/wBqwa3beDJ7vTbVvtsCyXW7zYom/vLPF8yxbW+ZV/i+981dbq2h6/qEtzZ2viW6vNBsJIoLTWJnnNsu6PzVt4EX7q4kd/mRWrz6+vpdav2uN+67ZVSRtv3tv/oVU305i264kSNv92tDQzWbyvL/AN3Z8q/eqC8WL+0pfK/1Vb01t/ZlzFbzv9suY1VmX7yxf7rbqxriP99L5tx5S/3v7tcoFSmbv9V8kX7urjQRf2bL88vn7v8AgKrUHkS+T9o/hqii9ZwWn9pQPeP9q3R+a0C/Jt/4FVibWrRraSy+zxSx/cjZo/mi/wBqsmFZVpywfvv9n+H/AHqkC3byxfafNluIty/3qluJ/KuW8y0iuPLX5f3n3az2l83y4pfKilqeOLzf93+8v8NLlI5Rv9pzfZvuRbv71OjvNrr/ALLbqguIPIufKi/er/z1/vf8CoWLyqZZe1yf7Skd7s8rzG+Z1+T/AL6rPhilntml2S7V+98tWZv38MSeVLuj/i/56rUsOtahp+lT2VtL5Uc/3qAKsbfwfuom/vfc210Wg3kuq+fplzF9olkh2LPtXd/3033q5OrEf7r59/zf+PUAdbqU9lF4VbSW0yKwvbJvKaX5oml3f7P+7XPRtueLdLLLEv3VZvlWprdvPm8lYomZv7y1H+9lm/ept8v/AGfm3UASKv2a/V4nib+7KtOuJf8Anr5vzf3arLc7ahkbfQBIzReSrxN/wGp1g8h1uPNif/pkrfNWetO/e+9UBrzN5bqkvyNt3f7Vdt4c+J+u6d4fudPjuIIkW28qFPLZlVv9pV+9Xnyy3dy6pOn3V2Vfjs4ovnnluoov7u6o5QNWGW4luftctpb2+77zRN97/wCJrbbT/Ns4r37Qlvt/hWT5q523fR4nW3nS6Vm+9Ksm6tm3i0+NGls9Y+7/AA+Wu3/gVcVX4iSe+g+020l3LcI7fdWVvvN/vLXo+kr9p0GKLzYpdsjfLXl0cVlbak1w7yywfKrbJPK3VvR+JbhXjdbfZZL8u35XopVeUUJHp2n6R9sS7Sey2r8v8VYF9BFp+lapF+9+9Ht+Vf8Aao8P+LEsYZLjUGuLe28v5fstz/d/2ag1DV7fU9Ku5dPvYrjzGX90yruX7392uiNeJXMebs1wu3yKJNQu1+SXZLu/56wK9Xm0+7Z2f7JuZf7tUZF2v8r/ADf3vuVrzxkM+h/h+t7beEtCt7byGgaRnVfmXb81emyXzQP+/t5YF/3d6/8Ajv8A7NXmXgVnn0HQktr2J5NzbomVW/ir0pl1CKZv3VvL/s+e0VTI7IfCeZ/Ha+tL74PtDBdxOy38e6JW3/wt/DXyzJ1r6h+Ok8v/AAqv97byxN9vj/ey7WX7rfxV8zSeb9/ZFLu/4HVmU/iKTLTdlXdv/TLyqb5UTJ/raCCjTl6VO0H+2kv+7TW+X+CqASmNLXX6X8MPHuuWccugeH73WWktvtXlaZ+9aJVbbL8v3vlb5fl+aud1jQ9Y0G8a31rR7/SJV+9FqNpJa/8Ao1fmoJKiz1Ks+6oP914m/wBpaSgC8s9P83/tl/s1mbttL5tAGp5u7599O82s1ZaPNoA1PNo31m/aIaPPi/hoA0mb51f+Jf4lroNP8ceLtMdYrPxRfuqr92WRZ1X/AIDLXG+fto+00Aeuaf8AGnWINsWq6Vpt6v8AeiZrdv8A2Zf/AB1a6mx+MXg+dP8ATrW801v7zw+fF/31Fu/8e2189NPTrf8Ae39SB9d6D4s0fVb+D+yvEdnfqrf6qK5+b/vlq9oklT5nlRkXb822vkD4X6H9j1hdVdP3jfJur6om1C3sfDzahqEvkW0cfzS7d22szXmKFj428L315Lbwa3axSK23bOzW7f8Aj3/stalxeWkFhPd30sUVpt+aWdlRdv8A7NXxprF9d2PiTULhvGD3FtPdzvBB5K3CtHuZlXc33arN4zlnSSygu5bWJm/1CssS7v722p5iJVTuPHmueGYtSufsN7qUq+Z5qyr5D+U38S/um+7/AOPf3qoal8TUvPDDaErwRQbv3bQWyxNK395m+7XmWrXNxLrEqNcXE8Unzt5q71ZqrXEVx9mj+02k/wB5vL+8rNV8vMZcxoX0uoWOpQXE+p2brIqy7oLnzVZf7u5fu1u+ItciXSp3vEv4tQbbLbeVd/Ltb+H/AJ6//FVzqrqttDFFOiRRKq7lX5ty/wC1WzrnizW9a0HT/Dmr3d48GmrssGaNX8iP+6rbfu1XuxJkYGn6qlm/+mJLL/tbvmX/AGdrfNUkc93qry/2QjKsfzsy/wAP+9XZah8N/Een/CW28VS2+nS6Rqknm211PJH567f7zbtyr/6FWx8J/AtxrXjDS4rzU7PRtPZmvJNTnaS1VfK+8qyt95v9larliQcD/ZGsWc0iT6ZLcSqqu11FuZfm/wB5apr5W9ppbuLc3/LJl+Zq9P8AiRF4qtde82z8Uajrmmq32iyZrtbhpY927crQfdryXUrm4ufEMsvztc3Lfxbnb/gW7+KrAimlTe3m+V/3z/DT44LJbDzbm9ib+NVWmSWdwsMkTWlwu1vvN/F/eqg2yKb/AFq7V+7E1SBb/wBbCrx/eZqiZX+07Gm3tVRp/wB95qbFZf4lohi89/N83Y1AGleRJFCqW3m7l/vVWmV4of3qfNTpvNlT5riXbVf7r/Km/wD2qB8o5ZdsPzf981Ja3NvFcskqSorfxVUmnll/4DToYn8nZK+xWX71UWbdreRQf6hF3fwtVmO+uPOkRUl+b7rRLs2/3l2/w1iW7RfY/Ki826X7jJ91anh1B4v3S/Kv/PLbUkcpltBLvlSKLf8A3m2/L/wKmRpLA67pVt2/2W+7U91L9p3PE8vy/eXbUtvostzDvZ0g/wB6qLJ4Z0dfKtrV7qRf3sfmzMsUTL826rtxqWnz3kd3dPdXqyTK7btsG5dvzfeVv4vu/wCzWE0UttuSV0ZW+7tqLzYvuSvsWqAtrc3E+5Jbh0iba3lf99bfu7d3y07b/t1DHPt2oqfe+RVqNxE08kchePy22su3+KgCtDc/8sp/3q1qasvn/ZoovveX+82tsVa59WrX/tOKC2iigTzW/vN/DWJpyjVi82283f8AvP8A0KmN+40eWL7R/D+7iX+Grmm/8TO5+zwW8Xns3+qiX5VWtZdIlW28qVPm/wDQaAMvRdPlvrb/AFUW7b93zF3Vd1DQbu202W7nhliWNd3mr/DUtjpl3Y/xeb/wGrs19qH2b7PFcSxf7X3KC+U4vypby5ii3/7PzVajsZbOaTzf3Xy/Nu/u1o6PF9mm+0fvfl+7t/irV8+0a5+0S2lrKvy/63cu3/ZWgjlOLae7g3Rf3mpvn1u+Ll09njuNPi+zt92T5vlrm9lUBb3brnyorj5f7y/xVpXGmXC69FaRRSy7lVoF8xWb/wAdrHWCXyd+z5a2IdI8QRW39pxaZdNGv3Z7VfNapDlNCSxsmtp0Wybz42VJGl/hptvosTeRaebE/mSfdWT7q/3qrQ+LtT2XdrfNBLNc7d3mr93b91tv96rtjrlvbI1u1v5sTL+8VfvSr/7LWYDrOxuIrz7FY+bLfbv3LWvz1Q1Z3W82XN35six/Nub/AMdqa+15Fs4ItKiewaNt8c+5fNb/AIFWJNE/nb59/mfxK1ADaczebTfu01a2JJKf5tQeZ/sVPaun2n5naL+9t/u0AOhbyv4N9TtLuRv4Vb+Hds21FdLFLeLb6e88sDNsj89VVt3/AAGmyQPBM1vPDtnVtrK38NAAtzKvyVof63bEku5mX5lrNk/dfx/9806T5bzzYotit/Dt2bqkDZsVmuZtkvm/u1+b5vu1NDPcKmyXzfL3fNtqt5UtnpsF7AksS3O5Pm3Iu3/eqWzaWWFngt9yr8rS/wC1WMoEcp0y2dxZ2cl7Y6hK+6PZtbb8y1Ws7xNPeN3slTb+63Sqy1W0/XLtYYIry081Y23R/wDAq7bwnp+ia5qqy33+hWjfJPK1z5S7v4aw5SoRM+x1W3ublXuYrjdt8pZYpm+Vf97d8taeoS6TqdgsX9oN+7+7LLD/AOzV6LJ8LdKaFZYHleP+Fmbfu/4FWJqHwitFRpYJZdzfPvrWEYlwpSJfCOoaZFf6NZNe2E8Ucm3c3l/Lu/3q9wWzt/JaWB7hV2/eikZlb/vr5a8B0PwLe2PjOx8+6uLqD/n1nn+WvU18K2kX71fDUSf3fss8H/2qtDeEZROX/aAi/wCLOb/N81WvYPlZV/uy18rL5UszS/dbbX1L8UNDefwGtvcy3/kfaY38qfzGVflb+9Ky/wDjq14PeeENPtrOe7+27G2s+1a1iTIxLX5rNn3/ADKyp97/AHqn8qXY3/LX/cjVqbY2MSw7/wC9V2OLa+2mQZLTuv8ArdMl3f7O2tbR/wDSZvtf2i48iP7u7+Jq2Y9Kdpv3rz7VX5vu/wDxVT7UidYoklRf722pAu6T4x1DwrrC3umXrQXMf+rlX722vUbH9qPx0kK2V9qFrq1tt2ta6jBHOrr/AMCr59vJfNvJJfvfNt+9VVulUSfRknxK+C/iiRn8Y/BPww93J8klzo/mWE7f9+Kjf4c/s1eIU87RfEvjTwlO3zeVOy38C/8AfX73bXzqvm//ALS1ZjvJYvuv83+zVAe23X7LNxqG5/BPxb8FeIFb5ltbxWsJ/wD2auN1z9m3426Huu28BX+o2yr/AMfOiyR38bf8AgbdXM2uuahFt2Svu/2q6bRfiX4o0Obfp+u3tk3961uZIm/8doA8y1LT9T0iZrTXNMv9LuVb/VX1s1u3/fLLVRq+mbH9pfx19g+xazqr6zafdaDU7K2vF2/9tVVv/HqydW8TfC/xL42ttY1n4e6Clp9nktbuzsYJ9LWdt/yy7om3LKv977rUAfPVN3V7rfeBfgjqr79I/wCEl8P7vu/ZdWj1KD/gSywK3/j1ZE3wG+0vs8K/EPw5qLSfdg1G5isJf/Hm2tRygeQ1Itelap+z/wDF3SIfNbwZf39t/wA/Wkx/bYv++oK46+8Oa7os32fVdKurKX+7dW0kTf8Ajy0AZqxbvkrb0mz23kH+9VaHT7v7+z5a3dLs5VuYn2fxLUSA9a8Nrb6fYLLL/wCO03xV8a9bi0eTR7bR9Neynj8pZ5VaXav3f9lWarNra/bNBnsvtCp56su779eHeINPu9Pv5Le8+1LJG2xpdqusv+1/s1nylSLK30tzebL64l8jduVoo1RVX/dqFbPTIJoJbO3Z4F/5btI25m/3W+Va5+OeWJF3W7/e+Zn/AIqlW++0pKm/b/s0eyOblkaXn+bftb20rJ8zNC7SL8q1Ev2i2uZ5by9WVtvzMvzVkx2dwzskG9m++0rfdomZIJv3sr3Uu35dv3arlLLcc9x/y+PL8v8Aq/mqC41CVvvXErbf9qs2SfdN9+rMiys6uyf8B+/TA0tP8q5mWVrh0/2a0vtyXNyrzusvlt8rN/DUOmxTRW29Vd4m+dtzbN3+1UF5L/ozXDRRfK235pPu/wDAaoUi/fT+bu33Esu5t+3zPllb+9VCGe3idnb7y/7VZvyN/rbiJFb+Grq3NpvX5/u/xUEFubXH+WW883/a81tzVD9sinffbRK7f9Ml+Zao6hO/yovlOv31bb95f71Uo5X3r57sy/3V+Sg0NS6tpb62j3OiLH/E33f/AEGs/wAqKxmk8q4gdv7yq27bTY97O21/+AxVAvmyzMmxk/3qoC559vOnms8vmt95d2yomniX5FTZTpPK+zRRQPuZvvfLVSTzW+9Fu20AW1l8/wDjqCGVItv+9Vb7TKvzsiJuX7lPjbfMqeany0AXWZ9jbYtsit97+GpVluFhaWWWCJdv7yVfvbarfutny/LUkLSywq//ACzWgDQhgtIrNUtopd2395L/AOg0796yeUqfK33v71RrcxeTsZ9lQN5v2nessr7V+7FUgOb/AEHbtSL5vvebV63l2p9ritImiX5o/Kj3N5f95tv3fm/vVE0ESorzq77v4f4qPI+TZKn7hv8AWeU33loAazJFfxXH71buNl/exSeU25fu/d/3v4asT3U2ruH1KOUclndgs3myZ5bDdf8Aequ1tE7skUSuu37qrs2t/wCzfLVGSXyH3+ZBHu/hb5aAKmpafFZ6bpssX3p413N5isrfdrQ8I+GovEviH+zJbj7Kvls/nq33v92uvuPhzcS/BmLxBvaK7ZWvNs8n/LD+Ftv8Py/+PNU/wLtop/E975tp5vl23mq3/PJv8s1BpGJLdfA//lrp/iOVm/6b233f+BLWbN4C+Jen/wCq1CK4ij+7/pv3f++q+hms6jaziqTfkPnGTSvirB5nn6PPdf8AbOOWs28bx3Hbf6Z4duooP+vCSvplrOKo/sdBfKfMMl94llh/5F+WL5dn/HhLUN1Z+MLGw+232n38UC/elljr6fbT6qSaVF/c/wDZaCOU+W7zUPt0MabP3u75m/vVBIvm1b1b+z11i5+zJstvtMnlr/dXdUEa/wCk1RkeieD9F+2QxJeJ9qgj+7E33VavXtPtooPkiSKKsnwzovlaPZf7Ua/+g11MNn5VSaxiZWvWejtoNzLq9ppbxqv3rxVrA0P4d+F20RbufRPtTSL5rLP95V/u/wC7/F81dxdafFczWySvLtjbd5X8Mv8Ad3VJdRbdNkl/u1mbchW8J+F/D9jbRy23h/TYpP7y2y7q8q8Qf2JFrHiDW76yilaO5aK2X/ar3PS4PIsI3l/55rXz1q0+n3iahbxWkt5fSXsjx+U3+o+b71BjVPNZvNuZmuNkW5vm/dLRHFtSXzU/4DXW6HpSXWpfZ9QSV2kXfHBa/wCv/wDQak0/TIpfDGoXctlFPFtZY/vebFJ/D81XzHMchZ75bxbRX3NI3yru2bq7k/DzW9D1u00++urCe7uYPtSwLN8u3+Jnlb5Yv92s7RdM0JoZ7i8d4l8yOJZZfuxN/Fub+7Xoi/DnULnxPqGrWP2iz8tWe02wRSxbVX7yrL93d/eqyjtvDvgXw19jbxnpFvFLJe6W1rHZ/ZPtTfaf7y/3v/Hf96vGvEnw7u/C+j2L6g/+nTq32uz2/wDHs38K/wB2vcvg74j0y+sP+EUi0+X+0LJf30qr9oi3f3ty/wAP+1WhrXw++2fE6C9ubKDVLGfdLc/bFWKLd/F833t33dtZcxrynyXeaf8AYXWKV/NkZfvL/CtQRqjfuq9U8QeANV1DxJrd3Y6PcRaaszPHdLD+4iVf7rVBofgB/FXh6XU9Fe98xdRjs4bPy1n8qNvvS7asy5Sp4R8PPq+iXsN5cS+VaRrdQRKyssrM23+L5v8Av1Umn+F3lh1vSv8ASvlkgSNoPlWWdm2qvzV3vgHwSmlfFG70TzZWnsm3W155f+t8pvu/7P8AFXrHjLwTpmveGPKgt0gnWaOdZ7W23y7v4v8A9qsS4RPLtU+Ftvp/hjSdEi0+1sr2T5mvovvLJt+bd5rf5/hrndFs5fCuvW0us6Yv9m3a/Z5lWTerR/8APWvpBtIt5/DEmmamkGuRSQ7GS6/5ef8AermY/hlo8/h6CyvN9v5cbJHaxTebBbbvmbav3WqSuUy/h/bJ/aWoS2emajBpqtstpZZN0DR7tu1d1d+0ETfPsp2n6fb6ZpVtp8H+qgXYv96pmWg6InPXVnEmt20tb9Zt8v8Ap8H+9VtZa1iI81+PS/8AFpY91vdSr9tj+Vf4flavAdB1O0g0rUtKVLxVuY2+Zo1+Vtte9fHZt3wxi/6/Y/8A0Fq+do2qomUi/pelSrZxxb9+3+Kui0fSrdni89PN2yRrWTZy7U2V0Oi/LC3/AF0jqZExOrj0+3iRkii8rcq/dZq5DxFbRW0Mu35N3yxtXX3l4ltYSyz3HkRqu5mb+Fa8u17xQmsarvWL/RI/kgX+7/tVETWXKZE1jet86yxO392qki6hF/rbT5v9mtSO+iqX7VFWxzmItzKqbGi+ahdQRP8AWpW39pib733aa0Wnyp/x70uYfKZS6nFvX5KuSahFv/4DTm0+0b59/lVUk0N/vwS+bVcwiT7ZFUsd9DFbNtrKk0y7iqORbiKb5k+VVpkmp/acO/5vNRv92ry65t3S+bcNt+Ta1cx5/wBaFl/csn95t1USdpp/jPUNMm+0aZd3tlKvzf6HdtB/6DXY6X+0d8TbO38ifxVqOo2i/wDLtqvkajF/5F3V4xu+ems37lv96gD3CT4yaJq//Ic+Dvgi/lb709is+lzt/wACtW/9lrm18Q+H7nUmlttKl0a22/6ptRlv/Ib/AHtvm7f9mvMVl2/PUzX3+jL8/wDFQB9B6XrmhT22y0+JfguCfb/x66m19ZM3/ApYtteeeONVlg1j9/8A2XcN/wA9dOu/NVv+BVwCtKyb2+eL+9upGg/1XlbUX77NUi5i9DrUWxnWy+823Z59H/CRxQOu7TPl/wCvmVqrTS26oqT3aP8A7KtVFfsnnK+//dqhnUx69FLfretZW90rfetZf7v/AI81Q3c3h/VPEs7X0yWFky/KtjCzMrbf7qq3/j1L4Vit5fE9luT/AJafe/8AHal8QaRb6fr0sUCfL/rfvfdb+KqJI9Cg0exk36g11PbMrLcoiwbmX+Hbv+627/dqK182KZXllW1Vt22X5n2r/wCg1FGu1/J8rf8AN97zKlvJZoraJPs+xt3zRVlICK6uYlh8qL5m/vVkzXLyv+93Iq/3aurA8r7IkiVv4flqhdQXC3KvOife+7upgXbrSre2s4n/ALQsnuf4VgbzYlVv9r+Fv9ms1YpfmRU3t/F/vVs2N3pmmaraanYpLtVmea1aTb83/XWqN9Pdq7O1xtZWbbFu+7u+ZvmqgM1tjOr/AHqdS/Ir/P8AI392jdF/C9AEipu+Rflb+FqvR/Z7mbdAl1t+XcrN8vmfxfNWetztojudu7an3qCi9dP5Ty/uqoyTxMnmt8rN91ajW8l+b5NlO/dN/vUEjVXc+9qcvkrMu77u75qbIm25aL+7TP46CjQmW3trZfKl81p1/wBU0e9o/wDtrVZflqBW3fJs/wC+a1bO20zU9WtrBfN0a2ZW8+8nufP2/L/rWX+7QSMjZ/OZJX3qq1DNdWiv+4R/++agupICwhRnIj3bkSPaqt/F/F935d26ia2eKGN237Z182Nl+7toKL9rc3c/n/Y7JpWjj8+Td/dprS6hLbNdyy7oo22SNLt+833arR3kq6VLZLFFtk27m2/N96oJGeXbud/l/wBqgCWO5li3RRbEX73y07zVb/WVW83+CnbhQSev/EDRtQ0qz/srXtQef7JH/okCw7ZWiX5vPnn/APHdtcd8M53s/HllcNcPF+8XcsHzt/veR/Eteg6l4q8Ba94b03QoPEHiHS7SBmbzZbTzZ1b+H5lb+GoPAOveFPBk2t3cF9ay2N3/AMe1j8z3K/N8vns3y1mdMfiPcWi3VF5EVed3Xxd0X/j0/s+6ljk/hgZfl/8AHqfpPxP8NXk0nkfb4pY13r56ysrf+RWoO6NKMvtHftBFR5FUdJ8R6Fr3mRaZqEUs8f8ArIv4lrUasyCu0FRNbVbbyv8Alq/lf+zVm3GtWkFz5U6Xv3tnyw7v/ZqBxpSl8J8xfE7TLTSPizqlvEvlQyeXOv8AvMvzf+PViWK+a7V1/wAaPK/4W00u/wA1fskH/s1ctpa/Ov8AvVcfhOSXxH1LpNnEmlWi/wB2CP8A9BrS8qmWK/6BB/1xj/8AQanh61MjflGrB93/AHai1D/jzb/dWrjVT1L975cX96Rags0m/daVO/8AzzjavLPA+kWi+ErnWJbSLzGWeXftr0jWp/I8H6pcbP8AV20lcPoc8Vj8E2/e+U32ZttBzVyXwfpWn6f4Dj1iJIorueGTzJfLXdKu37tTeC/DWn6v8Jfsl4nlS3q/NKq/7Vc3deM9P0z4dRaIt35s/wBm2eVF975qPCtz4t1CHS7ez8rTtLWSPczfelq+UwO70P4Uy6DeR+RrFrPbNOsskEtkv+f/AImvTGs4Z7CSy2KkEkflbVXZtp8kX75amb7jfO6f7S1ZrynhHhPQbLQ/j9baDpF7LeWlh92dlaVrbd/yw/8A2q98m+WHZXKeGfCFp4c1K+u1R5ZbuTzWlaT5v+Bf3q6Rm/fLWZqcbNY+EtTsJ/DX/CQW9r5EzPttb9YpVb/aWp/BPhm70/dcXl39s+yRra2jQbXXav8Ae2187ePLG3u/iLrLzxea32tqwFiuLF1fStQv7JvuL9luWiq+UzPtNdIiXXp9Va3Xz2gVPu7m+X/a/hq8rVkeHW2+EtPSV7iX9yrtLO3zM3+9XmXxM+I3i3wr4wttP0F9O+yfZlZoLq283c1QP4T2SnV852v7QviO2T/iYeF9Iuv73kTTxf8AxVe3eD/EP/CVeD7LXf7P+wfa13LB5nm+VT5R83Mbm2m1y3ir4g+F/BmpWlv4huLq3a7j3wNFbSyr/wCO1Rs/ip8PL5N8HjPS4m/6bs0H/oVIo3r5f3y/71Ct861BJeWWoQ21xZ3cF1A3zrLBIsqtRu+egvmPOfjpL/xa6D/r9j/9BavnaNq+gPjZ83w0X/r9j/8AQWr5vm+WnE55yNuPUIrZP38vzVbt/GqWKNFBaM+5vveZXINVZm+eq5SeY3da8UarrU2y7u4vIX7sEH3V/wDsqyVll/v1DSbt1HKRzF5W3U5bnyv96t3wD4Vl8S38qW3lbY/vV0mpaRLp+iX1k33VamUefLfS1Zj1P5KxJF8q5l/3qN9VyxJN3+06F1CsLfTNwo90o6ddQqT+0P733a5TzZad5/1oA6dpbSeoms7SX/4qsD7TUi3lAGq2lIv3X+aq0ljLUC3kq/PVmPVfkoD3SpJFKlQMsv8AcrZXU93yMvy1FJ9kl+dU2N/epcxJm+b5D7F27tv3mp7N5tsu5027vm20l5FFEjbbiVt1Q26+an+7TJGNAn/LB9/+zuq9ZwXqpsW3bzfvfN/49VRokWbfs3/N8y1oNK8u20ild/l+8tUBf0/U7hfEmn28qKjLcr/qm+9XtU2mfDT+0p7vxxLfpJu8q28iTZE397c396vDlvpbXynXym+Zdzbfmr0vxxdSwaDpt39nt38xt/79d235aCTnfFkmhaD4haHw9e/bbaRd0fmr83/fX96uU3W8mpb7x/KgX7q+Z5v/AOzVa8vEnmbcku3+991mqzp/2RYVfYrsy7W3L81TICWTfvgSBGZZG+VVrdj8HanfeG4tQ0/TL+6gZmSSCCFpWXb825VX/Wr/ALv3f4qyGitILaCWC++0Rzq37pZ97Lt+X5lrU0nx54g0Pwrd+H/D+sJFYXq+Vd2dnH9lnZf9qeLb5q7v4WZqoDnvsKb28qKVmb5/ur8v+7t+WqjM8SSxSuyq38O6r9xc/wCjK7PartVVaLy9m7/2WqV43z7FmXy1/vUFFRvK/hffUDf7lTr83yf+y0NFt/8A2qAIN3yUU5qlt7bz4Wf7bFFt/hab5m/4DQBBTmbanzf981L5UUbzxbfNb5fLaKT90q/xVWk+X7tADPvPv2VOrbfnpqypLbRJFFFFt3bnX/lrTqAGsz/fWjckXz/dX+JqdTf8/doA9U+GWneB9DsbT4i+N760vltL9VsvDgb/AF6xt87Ssv3f+mSt97ZWV8YPF9j49+IjeKIL2aWG5srTb58/myQbYtrRN/3z/wDtfw8ct95T2O23gumtJGl2zwLLE38Pzf3l+WoLye4ub+X7dK7zKq/xblXb8v8A3z/dqgIv3Wz5U3/7VRtK7fdfbt/iqT+CoZGqQJJtkT/K+9f71LL80nTH+zVdW/3v+A/eqXda/wDLbzM/9MelAHcf8I9LLVa60O7gtpJZ38pf9mvWobGKWsvxVY+R4e/66SKv3fu1maHJeF9B3eG9ZvftcUSxx/eupPvfxbV/2q5/VFlsYYoov9Yzb2/2qs6xpksth9//AFf+zU+l6DLealp8X72WPz18xm+6tZnRy+7zEum+IfFGi/8AII1O6tf+uX8NaLfF3x7pnlebqEVx/wBdbaNq6S40OK2tpbue38pY13/drkJltNV/0vSPN8jb/wAtV2fNQEoyjHmBvif4gvLnfeXd1ukb5tsnlKv/AHzVmTxD4ts7+WKLxBqO3y/+e7fNWWuleVcxS/Z/N8tt1XZtei8Q6xcpFoXlNJHGnyzr+62/xUBCrU+ycr4q1N9a8Sfa7mXzZfLVWZvvNTtHbc6u38LVB4itvsPiFrf/AJ5xr/wGnab92r+yZfaPpzT/ABt4Sls4v+KjsNyxqrLLPs/h/wBqta31Wyl/ewahBKv95Z1evku3ill1hbf7RL81b39lXC/8sqg1jLmPqHdu/gqG4bzb+2/66V8wrea3bOqWeoXUW5tv7idk216xpvjPTNK0GC31DU2vL6Nfm8+RXZqA9rE7jx1ffZvhvq395oWRa8YuotQbwl/p2vfKsf7vToG+X/gVVvEHi+71rc89x+6/55L/AHayGvttt/y1lqeY5ZVeY2ZLzT7PwxJZaZpkS+ZGqSXTfe3f7Nbvg9pbnxnolvPLLKqzL5e5vu1w8cu759lamj69/Z+vW17B96CTfV8xHMfXe7/T2qyzV5Bo/wAYLe5v1+2W/lQKuzd/tV6FpPiXTNcTydMu/NaOo5jo5jdjomb99Gn92mrRJ8vz0FnyT4mn3eM9U/6+5Kyrf5ryNP8Ad/8AQqqa5PK3irUJf+ntv/Qmp2jtv160/wCui/8AoVdX2Tn5/ePtTS/l0SxT/p2Wvnr49Tyr8S1/68o6+hbH/kG23/XJa+avjpL/AMXgn/69IP8A0Gso/EdFX4TzvzfpX2B8O18r4Y6R/wBey18dr/rv+A19jeC1/wCKD0b/AK9o/wD0GqkRS+I8e/aEn2+IdJTZ962b/wBCrxZl89GRk+WvXv2ipdvjPRk/6cm/9CavIbX5oWep+yTKXvH1X4TWK28AaBbxJ/y7R1tzNWRof/IsaR/17R/+g1rUzc8v+On734bwf9f6/wDoLV83svz19JfG5f8Ai28EUsv/AC+q/wD461fPFnpF7fXkqRJL8v8A49UROeqZ7daj2VtyeH9Y3rFFaXHns3+qaBas6b4X+0vqFlc3vlT2zeUzRbZVX/eb/O2l7WJJzTdKVVeV1iiRnZm2qi/xV1sng4MscQ1WCe7ltldUgVfIZmbb5X3v4fvVraX4O/s/xJvlt/7RtI9zrPFDIsH3f4m+98rf8BqZV4kc0Tq/hHZ3fh7zbu+i8rz/AN1HtZWbd/u1b1L+z5/tP2mJ4lkVfMaCTets235VZv8Aa/u1y+oaravbN9l1rS7O2sJI2WVvn82Rvmb/ANBqpr2r66rxPAjxQXce9rVWaLav93cv3V+bdWXNKRl7WRn6l4Q0+50STVbOHUbOdY1XyrySNV+9/Fu2t81cXqFjcaZc+VfReQzL8v8Atf8AAv4q9EtfEdxq+vNbz6g9nFuk+W82vPEzfvf3q/elX5awvFFjf6ePsl3bwfYFbfZPEqr5G773zf7X92rhKX2i4nG7qTzfpVhoqiaCunmNRu6nbqZ5X0pdtMB26jdUe2jbQBMrU6oY+tSLVAO+RfvUbnZN8dJJ/qWrf0WxiufDd9K33ttSBlKtuyLLPu81vk81qnW2tG+RZZd392X7tGn6ZFeQ3b79nl7drf7LVoW+kbbZnX7Q6q37zaypQSNWDR7a2VIrT7VOy/Nub7tU/tKQPJ9mf7O0n+sWp5onR9nzW8S/O25drf8A2VNk+awW4ndIl8xtrN/FQSNWfd8+9fNr1Xxcv2n4Y6fqEv72eOCN1+7/AN9V5nHout3flvouj3Uq/wATRWzbf++m+WvUdStkufhjaaVfanZWupLDsaBp93lN/wBslbbW8KUjOc4nkUyur/vfn/iq9puo/Y7m2u4pZYp423r5X3q3YfB1o3yXOsXUrf3bGy2bv+BS11Oi/CbRJbaK7n1jVvs1zIv7iJYvN27vm/2auWHlH4iYVYnLQ6Ze65Zy6x/bul7Y7mOzWC8vY0lXd93av3vK/wBqt/wt8GfFHilI9Tj1DwvpOkNcyWv2zVdaggi3L95vvbmX/wBCr6n1n9hn4ZL4Du5tF13XF1dYfPhvtVv90Srt3fMirXzv8Of2ZD4/+MVzo0V9dS+EoNrza/8AZPsrTx/xbVbcsTbvuq33l+asTY848TeDpfCvxIbw1c+J9B1GJV83+1dPvV+ySR/3F/2v9lvmrmdYubGe8f7I/mszfvJ/l2yt/eVfl2r/AN9f8Br0j4t+Dvhz4U+Kkmj+C31iLQbL91LeamWdrm5X7yLti/i/2a8smV2uZHii8qJm+WLd93d/D833q0AgoZv9jb/wKtm802+gspYbnSri1mjf5mntGikXd91f721qoyaZdrYLqHlStB92Rtrfum/ut/tVmBBHF5/93/gVaHh/Q9Y8VeJ7bw74c0m41TVrvckFjB/rZdqs3/oKtWarPE+9UR2X7u7+9Xp8XhzT9V07S/EfwpvdW/4SiKb7Rc6crQWbWm1f9bAzS7pW3bv4fu0FH0pP+xn4bvfAbXoXWbLxF5cG6ztrlWi+X/XtFFLtZldf723b/dr5V+I3wy8UeDfEUGi6romqRPdwtLaT3kOyWe2X+Jol3fdr2pf22/iTp/gaTwp4n8I6Jqeu237ptV1GTbu2/wAU9qv3pf8AgSq392vnTX/F+v69cpqGs3st1Ltb9/5snmKv/PJW3f6r+6v8K0AWbrxDo+qeOo9f1nTIr1bkF7/TrX/QIlkZNreVs/2trfL97bt/iqhqzaJPc+bodvPFbfwtLt/e/wC1/stVe4sbq1/dXO35YlZvscnmqqt93dt+7/utUVnbrdalHaypK8kn+riX7zf7tAEX8dN/jrpNe8Ba94Y8L6XrWqmJINSkmgjRW3NHJE3zKy/w7vvf981zu3cm9f4aAJbeR4JllieWJl+bfF96r2lQxJrcE17YG5h3bPI89YtzbPl3Mytt+Z1b7v8A3z96qK/MlfZ37KHwhstW8M63deOvhzHI8N2v2J9XtpoPtKyQRMvy/KjRLt3f8CoA+LJokgeX/UbvMZf3TKyr838LL/DUe3zUr3/9qvwFaeE/jFP9jsLPTLKZY/sVtAu1Y4dq/d+b7v3q8J8j5P8AW7qkCmq/wU/7tSN8vyfw02gD0q38S6rB/wAvFTya99s8rzbf7V83+q8zyt3/AAKuQ+0xT/73/oVCyyxXMcv72Jo/u1zh7U6/xFc6fPqVzZWdlFFbRtGn8W5v73zVztj4Xt9T1iK3s5fIlb/V7mbbUf26L7N5t5byyr/FtbYy1qeF9c0/7etxE95FtVl/0rbt+Zdv8NaGsKsjLurHW9KufsV5e6lF/wBMGm+XbRbtrEX7rStQliX/AJ5eXur0HxZfaVqfhJf9IinuY5F27fvRf3qu6DBp+n2C/YU8qSRVdpf4mauc9aVeMafNKJw8dn44b/Xyxbf7sqqldP8ADvSpZbC7vZU/eySKlamoN5Wmy/7tdJ4T0yKz8Jaf8nlNPGssjbdu5q1jE5Y1+b7J86+IL6LU/Gd3cRfuo2udi7v4lX5azVvJYpv3T+V/e/2q0PFFj9h8batafwx3cir/AN9bqy47b5/v1ZxVfiO48E20uq+IbKXZ83ltXf6lbWmnw+beVyXg28tNF1KW4vE/dLD5S/71R65rX9q3/m/w/wAK1Eg5+UdfX1p9paWCsRmu5/44v+BVLui8mPzaghl3fwfuqyOac+YkjtpW/wBbU/m/Oqfw/wB6q0lzFF/H8392oG1OJod+/wCX+7QI0FnipqraN/qPN/76rP8AtkU/+81SXTeVCsv2iXb/ALNVygaazyrWt4f8Q6notytxZ3DJt/2q5BdX2/7VXftMtzNFFB95qvlA+u/BPihPEfhtbjfF5/3JNrV0V1/x5y/wfK1cT8M7H+yvA1sjJF5snzSba6+aX9zJ/u1B3w+E+fdQ+CPiC8eW4tNQsJfMk37X3JVGx+D/AI10zW7a7ltILhY5FZvKmV9q7q+h7P8AdQr/ALtWY13PVc0h+yiW12fZov49saq1fNHxk0+7ufije3sWmXEsHlxp5u1tv3a+mapTf65q0CUOY+K5In3/AMKfK336+y/DP/Ikab/17L/6DQ1naS/JPFa/8Cj31pQqiQrFFEqqq7F2rspSCET5v/aI/wCR50tP+nBv/Qq8us1/0Nv92vq/xZ4T8OeI9Sgl1PT/AD5Y/ljbzGTatc3N8IvB7IyRW91b/wC0s9HMRKlLmOn0df8AintG/wCvaP8A9BrSZao29mljZ2Vl5qS+Qu1fNb5ttXpG2/wf8BrLmNfhPN/jJF5/gOBN8X/H2v8A6C1eT2Nt9h8hJZYmWX97H5q/e/3f96u28deI18Rw/wBiXmjwRQQTLKs88nlfw1y7alFplt5VtZRSssbP+6+WXzG+Xav+797dWE5/ZicVWYzdrETyJeeVZys2651Fbnayx/3ass2lSpaeRLErN/yyik/e3P8AtK3/AH1t/wBmue1jxVZJDJY6Ul1LA33fKk2Kv/Am/wBr73+1XIzRXdy7WltLF5rSfMsTb2b/AGWqFS/mMj0m3ufI8K77bW4N0/mS7bWNd0rM33fvf99NWVrTJ/YK6PBqu9ZF82RvP/h/u1yEOq2X9tJNPb+bHCvkLAn8X96X/wBlrQkvEg1JZWtPK2yL/rZNiqu7+L/x2r9hEnlILizSezW3a1ull/h3W3yzyf7X+f4ags9X8S3l4yW0s8rTr5TWsTfLt+9/wGqmrahetf3cs92krSLtbyvmVl/u1Bo+vanpFyv9mOkUsjbf9T81bwhLlOzCwjze/wDCeial4H8UavoK3raJLeXMfl/vYraKDaqrt2+Uzbpf96s/R57tZr60vLt1inXyrmK8/h/3lqXUfiF8Rbe0+fX57b5vl2xx7v8A0GuWjvL7VfE/23UNXa6vZJP3l5c3Kvub+Fd3/stTKMjqxP1fl/dl6+8NahPeS+RZMu35pGT7rL/e3f8Astc/MrxfIj7/AJtv3a7L/hL/ABRoc0mn6bdwWG3/AJZRQrLt/wBr5q53xBrlxq9yst5awfad3zTrGsTN/wB81VL2hlL2fs/7xm+VN61Aqys7Js+7TmnlpsM8qzN/tV0GA7Z/sGm05pf9j+Kn+bQBB9513Vs2MEWysO3+b5/9qte3aguJJI0SpKipF92ug8L2yS+GL52l2LtX5a5aRv8AWV3fgOLzdH1CL7Rs2x7tu3dQI5fTYnXUruKJ/lkgZm/3l+aopJZZblU3/dapLP8AceM1T7u7cn/jtVFba8cv+7QSbdxY/abZVilVW+9uaum0f7Rpnh6CKzfY0nmPJLBH/rfm+9WBC/yK/wDs11PgHxG/hrSvNtrKyuv30kW6dfmXd81dmD/iGGKj7praP4au/FELXtzqdvFGreV/pm5mrW+x6PY6Ov8Aolk88Emyefb97a3zVUbxwmpw3L+I9P8Ats+6N40tdsG3b/eqktz4X1CaW9vllinkmZvIibzfl/75r1ve5jzY8hqSa1oVrrH7p0ig8lom2xt95W3L92nWur2k81tLbS713N821v73+1XKebF/as9xpnhq6eyZdirPHsXdT4Z0gmiTyre13Xe9YIpFl2rt/wDHayxnwmuG+I/Ubwvef2h4J0i737/Pso32/wDAaraD4O8KeF9Y1TU/D2hWdhfapJ5t7PEv725b/arG+D999u+CHhuX/pyVP++a7bfXjHVz+8eK/E34H2mueDvEmraBcS/8JNPcT6pBLOqyrLM0XleU0TfL935a+QPhd8BPH6f2z4g1otocWkxzfadFuofNnvmjXdsVfu/Lu+9/D96v0p31zvjDwj4f8caC2j69bvLbMyv8kjRN/wB9L8y1oHMfC3wd+CHhr46eHtRe40e60e702ZoptasbvzftbN8+ydJdy7lV12/N93726vNviX8MH8EfEW2+HWoy6DPfXMsMUf8AZK3KxWW6Xb825V82VlZd23d937y1+knw9+Gvg34ZaI2j+DNJ+wW0nzyNJJJK0rf7TN/F/tVP4m+G/gLxjrcGu+LPC9hql/aQtBby3Ue/y1b5moL5j8n774fa7D8UtS8FeH9PvPFFzBMyQLY20iNIvy/Ptb5lX5v4vlrJuLTxL4D8R3Nlqdjf6bqEStFJE0klvLu+X7rJ99f9n7tfcHib9krVtZ+NGqXGlXNvYaDJH9o07U/tcstzbT/L+6ZfvMrfPu/4DXjPx+g8KWeif8IlpHjh/G+oabdtLJfT3e9tN+6vkfMvzLu/2qDU8huP7W8ZpBqC6ZFFBBPHar5S/uLaP+FW/i2/73/Aq5fxFp+p6brk9vq9v5VzHLs/deQvzL/u/L/dp2k6jJousreSWsE6Ly6Tr/D/ABLu/ut91q9A1+TwBe/BCTUnTHiae7ggsItMinS0tII0/eQM0vys3zJ935v71ZgeaWcdxff6JAku77yxQRr+8b/ar6I/Zw0vXdP8aaXZ3HijQrCx1PdMtnd3kN7A1zFOrqjIjfuJ9qy7Wb/er5uWV4H3xPsZf9rZ/wABrq/C/hW78VeM9N0Tw1by3897t2xRWm/d8vzfuP4tv/2VSB9M/tyeHNEi8SW3iO21K3/tJdsVzZpO0srK3zbmX7sDf+hV8fw3M0FtLbwXD+VJ/rFVvlav0F/ac8J6P4N/Y7jsNUuv7Y1a3a2gttQvo44rmT/alZfvfx/L/tNXwNoltLceKbCzhMIkmnVVLyxohZv+un7v/vr5f71bERKMLbfk+/5fzV9rfsK/FDxBeeJ7v4Sau/2rSILCS/077SvzWbLKvmxL/wBMm83dt/hr5e8ZfDvX/A/iB7XVmsHggZJftljMt5aNKyK6weavys21l+X73+8vzVneBvGeq+APiFpvjLRLqWwubSZWk+z/ACK0O795B/usu6syz7P/AG1Ph3Nr2saP4j0z7LE39mSReVt+aWRW3fN/wFq+PI/hz4ol8PT6x/ZjxeWqyrE33pI/4tv+1ur7B8SfHvwl8WvhvpNiup7Nfjm+0LYNZeQ0S7GVl2+a3+8v+yy15cz6mzypbaVEyxybN0s22uavPlPTwtKM4+8fOd1oOsWOm22oX2mXFrbXP+rdl+9VDyq+jdY8NXGvWaprUVg8at93y2bbXmPjjw74b8O38Fnai7ju2XdILeNtu2qpV/5ia+ClH3oyOWhglg/ezp5rf7P8NO/ey1KqyxXP7r71VpJ5Yv8Al4pnmFlorS8/dSv8sldNoPhCVvKljTyo65mzn/0mLzfK/wC+fvV6Lo/jOKV7Kys9M/dbl3bZ/u0GkCHxFov9n2djafxTz7a9Bh8ORL/B5tYnib7JffEvwtZRP5sCt5rf7Pzf/Y16LXJze9I9SXL7OMTAj0G0/wCferMemRRfJF+6X/pl8tarN5X8FZl9rWnwI372Lcqtt3yVqpyMJSifM/jRopfiFrPlP8v2v71Z8K7niqTWJZbnxJfXEvleY07P8v8AvU63+X91WxyyNyOX/bpkksUv8dUoW+SSiFf9v/x2seU55yHSL5v+j/vfm/iap1/cWGyf7tZUmoeVNVe3aWeaWX/Wr/tVfKQazRRXlsv+j/8Aj1NXTIv+WSRf8Cqos93bfPGny/3ac2qy/wB/5f4l21HKaEkf2SL97LTf7Til/wBbFFL/AL1DWMUrrcfwyU1bGKX5PN8r/dWriBJI2nt+9b/W1s+G7X7ZrcSL5sq7vm21mrp9ott5XlSv/wBNW/ir0H4R2tp/aWoXH+taPaitVcw4HvWhyxWdhHbxJ+6iVa1rifzUb/drF037tazN/ozVB2wiaFmv+hx/7tW41qtbr+5WrMbUFyJKqSVbqu3WgIkS/fq2tU6uL/qVrQRn3X/H09Rqu6pbj/j6amK+2okaGfqT+VeR/wC9XHeOvEt7pGm3MWkW7PLAu+5l2/6pf92uxvG/j37PmrzXx1osuoX7JbWTRWMcbPI8Xy+bJ/u/xfw/981kZ1fhPMLjxRqGr2H23V9js25Y522/M3y/w/5/hrktW1e71ebyv7QleJl3bV+6q/d/9lWm307xXMFpco21fkaLd8rN/tViXE7/AGnYsr7V+RWi+TbRGHvcx53xF7Tdcl0y/ubSJIlsp1+aJqkmWylvGex1X/SZ9vyKzN5+75vvfw7ayJJYv7SVInd9rfxNt+arN1bWX2C2lV4luZNu6Ldv/hroDlG2Kpp9zI7W9xdbW/hX7y/73+9Whef2xZzSeejWrbt7RN93d/wL+LbLRosOo/2j5kt99nkb901y67m2r823/d+5UbX32aaeL57qdl/dv9/a38Tbf4aiUg5TIj0y9vH82C3eX5vmaovIu4ofNWL7rfMyrW1qECQaXZW9xvnvWj+0SL/zyZqqx6q8TwbbeW3uYGV1lik2+Vt/ipc0iyW4i1C8tra43wOsn/PVv7tSeU7QzvLb2r/Mq74tu6p5r77Y8Eq6hElyyr8r/JErbv4m/ird8P8AhrXfEtnLLY6JLdNAq+d5SqyrWfPI9OhSp1PiMC3nu4r/AHNLcRTt8s/m/Ou7/wDZqtdaRqcqS3aW6eU3+kblkVN1SahFqFnrDWk9ukW3/ll5bLtovF/0PymeXzVk3rEzfxfxbv8AgO2qicNWlyy5TGZk37GT5lpu+pZLaVnpvkSrXQZ8shm+hmpfKlpm2WqGSW/+satCD79Z9v8A6xqtr0qSh7N87V3vw7n2/aYt/wB6Bq4Jq6/wDPt1Lyv726gDHk/ceMIH/vTVRkXypmT/AJ5syVpa1B5Wt7v+m9Urz5b+d/8AaagDdh/e2y7f7tWV1e30h4rJtPS8+0zrLua5ZNrN96q1m3+gR7qralFLeTQfZk2yxt96iEuWRM48x2N54l0rStHW7i8JWUs7Ns3TySOtQ6Dr2seJYb2X7R9i8j7sFj/o6/8A2VZGpQfatK2S/e+9XRfB/wAOanea3qiQRQJE0H3mk/8Aia19vUl9oj2Uf5ThLye4/wCEhVLm7ndfM+bdIz16b4RlX7G3lfd8yub8SfDfxRB4nluLaKC6j3L8qzeV/wCOtW7o+matp6XMup2TwRffZmZWX/0KolORrSgfev7Ot99p+CFtF977Ndzxf+PV6zXzz+yvrllL4J1bTGvbd5ftqywxbvvKy/er6F31cTjqw94fRTaKskKdTaKCirqlm+o6Jc2UV3PatPHsWeBtjRf7S180XX7KfhrRLzxF411fV7/xbdyWkn2azltFRYp/+e/y/e2/3fu/+O19OzOsVtLK27aq7/lXc3/AV/ir5Q+I37V/j3wd8VLOys/hHfr4df5FbxDHPYX17/01iZvliX/ZZd3+7QaxPBNJ/Zs8ZeIfC3ibb4O8QWuqWG2fTmubaG3nvN25m3RNub7u3b93/vrdXhp1rXdG0PVPCVxM8FrPJsurGUK+yZP4l/ut/eZfvf8AAa+nvi9+2J4j8T2UWk+EdPuvC8Krundpv9JX/Z81flr5b1a8l1XUp9VldpZ523Tys3zSt/e/2qzLIdDttNa7b+07tYovL+V1Zt0cm7/W+Wv3vl3V738BPiB4C+G/xK/4SW80e48Salc7oLS8iaKL7Eu/b5qxOzS7mVt3/Av7tfOTN89XV/hdf+BVIH6ieMv+EF/aT/Zv13T9Fu/tUnltdWqqzLLBdxJuj+X/AMdr8sri28p/s8tvtZW2tE33l/2f/Qq63w/4v13w1ftLoep3mmybVTdBPs81a5vVG+063c3DPK7SM0rOzb23N95qok9QvL3xh8Q/D0urf8IveaX4fk8yW/m0/d/Z8skCK0+1WbbE21l+Vfm+Zv7teW28VxLcrFB9oeRm+6qszf8AfK/N93dW2njHU4fh5J4SjnujaNctOyLt8uRtzN/vbvmrd+D3wyv/AIsfEO28M6ZcQxXM33mlm8tlj+9I6/xPtVWVf9rbQUfVHwpsfhN4t+Efibw1oXhq0j1CO0XWdOl1KRby+WSL/WLFO0SttX903+z5+2uOhZFmki/i+/8A99fer6/8AfBPwN8Nx/xSemNZS3Fh9gvXWXi8X/nrKv3fM3fxL/49/D8feKI/7F1ueykieVoLmS3byF/us23/ANCrlrnp5dL3iz5u35/7tcN4k+H2neJdTe8u9Wnt5Mj5VVf7ir/7JWr9su5fu6Zdf8Cam/8AE6b/AFemQf8AApK4z15cv2j5x+0y/wDXL/2arPm/6NJVJZfM/wBbUSt5Vd/KfKl5bmtbT4vNuY7SJ/m/vJ/DXO+fLL/HW34Zuof+EhtIry382CRtjLRID1zR4P8Ai81pb/aPNjsrDd5rf9cv/sq9P3V5v4P8qf4i63exP5sEEeyPb/wH/wCJrv5J6wPWr/Z/wmb4qa7i8N3f2N/KljX5Wr50vtReVG827ll3Nvr6A8Tfa5fD1zFZ/wCskjZVr5vmglSZklf5lbbWh5tUiZd1XmX73+6tVm/10tWWb/QK0JG7vI01v7zfxVArf7FRyNLPUypuoMygy+f/AK2prWD/AKeJanmaLyf3D/vaqSP5D/7X92gC35G7/VPUFxBF/f8A3lWZpfKsNkVxFuaqHn/99UChEu2v73/R/tHlKtT3TSxOv7rd/tK1ZVurs629tFvlb7taVxY6nbXP2S+sp4JW+fay1XIEiX960O+vQfhTFdz62zxRb4F/1lcEtjqC2cv/ABLJf+BV6/8AB2L/AIkNz/tT/wDstRKEolYefNI9c0/7laW79z/wKs+xWrzf8ezf71M7zZh/1NSK1V4f9UtSK1AFlmqszVJu+SoGrMBY03PV1aoq1XFrQDPuP+Pqo2p03/HzRWI4laTpXLeLtIfXNH+yRS+VKrLKvzf3a6eZvnqC4X/LUCPn74meE/DXhrw3bJFE76zJIzyXm5v9X83y/erx+4gTzvJs3dtq7/mr2H4rbGubvULm3ureJbmNVdv+Wvyt96vJ4b60gTZ9l2fNu/1lbHNL4hq6ZK02/wDuruomie21LYv3t29av/25Fs/1Uv8AuVHcLaXjwXcSOm75fm/vUCBVefR1f/Z+am2t3Y2cX+i/6fcrCvnfw7pN/wB2qsd5brpq27feWaq+mxbtSaVpokWNtzL/ALX8NBJqR3lp/aU+oanulVoWSNWXzf8Ad/75Wr0KRalpTaetx5rQ7l+eT5pW37l//Z/2qi0ux8+ZpWl2Lu+7/eqS8vE0/XrS73+VGsi+Yv8As7qjlI5TCvLF7V9ksS/9cmr2XSdPl/4QnSdb0OKVrmOC7iv4IG2S3KrKrMzf7qsteT6hPb32pb7Z9yt826ut8O+L9Y8ObotKeK4tLlf3kTWzXEX/AHzRyndQ+El+Jk0F9Pp+qwMW+26dBdXckvzLK25lWVm/2tv/AI7XKalc2l0i7nb7TGq/L95dtXtUupdX1W5u7l182eSR5PKXavzfN92siSxiqx4nl5vdKytF/foZal+xxL8+ynMtUcpXqOrG2mbKkCNlpy0bKcvWg0Frf8Gy7dbi/wCulYFXdD+XUlf/AGqozN/WrPc88v8AdasC8/4+ZP8Aers7xt2m3b/7Ncddf67/AICtSBbtZdtgr79n+1V6O8tLmFUgeJmjb5mrNhgSewVGTcv92tDyEg2pEmxdv3NtBoayt/oy13vwnaX/AISe5t/7VuLCNoPm27fmrz+H/j1Wtfw7tXxJY+aisvmfxUAem3Vj/pk6aZey3TK3zSyrFP8A+PfLWVfafez2DJPd2r/9sN3/ALM1cvr0SW2sS+QjxM25/wB02ysvS9a1iDU/K/tO92suzb5zUEQ94u3XiXxL4XtrLU9B1O60u7jk2yeV/o7NX0v8M/2ybS5v4NK8baY8Ft5aqurK3zbv4mlX+7Xyb4qiSLwr5Vsj/wCs+ZWrg7eWWKb5X8pv7tOIqsD9ibXx/wCCrzR4NTtvFuh/Ypf9XO13HFu/76q3pPiHwvqE32TSPEFley/M/lJcqzba/JzS/HWq6HC1vbeV+8X5m/iVq+kP2a/iNp998SNCtLzWE+3Ts1rtZvvbqfPIy5Yn3Vvp3z7N9ea/8Lw+G8HjOfwzq/iiw07VIJGt2ilk2fMv8O371fM37RnxU0dvG13ceFfFtrqi/Zo/lgu9yq33WXbVE8p9tQ3kU9n9rgdmgVv9bX5sftEfE3xbrnxR1nR/EunvaxWlz+4tZ/8Algv8P/fVcX4R+LvirQdevZdI1i/s4LuNvtEVnNtVv++v/Htv8O6uOvJZdXmn1W+vZ57mRtzefIzt97/0Gr5iuUqLqe3z38qKXzF27f7tZ9x+9uY5Vd2aT7yqv8VaC/ZF1WOWeKLy/u/d+9XReJNIt9M0TT5YEuLWdoVaNtu9d1QM4/WtK+wvH5EqSxMu+Tav+qb+7VSOXamyum/tDUNf025tFtIkiWPzZlVtyqy/xL/drkFbbNvjfd8q/wDAqoDQjl/fLtqC4Z2m81v4q0Leziawg1D7XE6tMsU9rE371a3fGXhXW/Dmmwf2rpV5pytMzQLeQeVKy/521IHILX3L+wzoHhafw94jfUNJa61n7THP9sb5olXau2Jfm27137vl/wCeu2vhiRd1nJt3btrbdv8Aer9h/hrfeAh8FNA1fwHaWdl4cubdZbK3toPKX5vvbl/vblb/AL5qgO2Xzfm+f5v/AGavjX42aZ/ZXxp1tF+7Jc/bF/7aruavsaGXz4fNj/5aL8tfM37TGmRR+KtJ1XYnlXdk0TSt/eib/wDZrCv8J2ZdLlqHjn3kWmtJtrBk1e0jhX/ibWv+7uWqja5Zbv8AkIJ/wFVrgPoPdPm1Vq7/AGdd/wBmyS/Z5dsartrP82WWrX9q6hLbRJ9rl2x/d/2a9I+VKbL5Vdb4R0ia81iDz5fK/j+b+JaLXQ91zF5tvLLu23DbV+7XZax4jm0bxJoWj6V5FrbXKr5m6BdzLuqJFwidJ8P4Psb6s8//AC0uV2/7vzV2jT14ZdfEHWPD1/8AYtIt7WWBm89mnj3NurpPBfjjXfFWqz2+pxWCRQR791rGytu/76qYm8qv8x1fihvtnh6e33/w/e214LI22ZovvNu2bv71e3axc/8AEtlTZ/DXhlveRT3kV1/qvMbds/u1ZlIlkWnMv7mnMtNuJdthQQNWfb/vNVGaeXzv3aU2SXzadu/0agzHxxRNbebK3zU2Ropf46Yq/wC3Ue2qAkZfKrpvA+h6V4h8Qtb6qn+jRx+a3+k+V/49XLtXp/wR0P8AtPWNSlll8pYI1+by/wDaqJ83L7pUeU9I0fQ/h/pH7rSPDll9t/57tGz/APj0tcza/NeapL9nib5vvS7dq/NXqreHtPs9N3q7yz7f4q5/SdDt/t8T/Z9O8tvnbbbeazf+O1rgKlSPNKocuMpRqRjyyPM/EHy6bOn7r/Uf8sm31u/B9t2lT2/7rarV0nxCiis/hpqyb5U3R/6ry1RVrJ+EMHkeHml83/WN93+7WuMr83KXgaHsz1qz+5Wb408Q/wDCK+Epdb+yfalg2/uPM27vmq/b/crH8caH/wAJH4Mn0f7X9l3TL8yr/drmPTOGt/2itPX91L4Xukb+7Fexv/7LXU+E/jTo/irxJBoUGhavBPIu7dL5G1f/AB6vNbj4I3H/ACy8QJ/wK2/+yq78M/Csvhz40wW8s0U7fZpJdyrsqjCMpSPofzd3yV55cfGnwFBqs9pLqd/FJGzJJutJdu5a9Br5mvvhD4lvtSu75XsPKnnaVd0jf3v92pLnPlPX7X4xfDyeZUXxGiszbFVoJ1/9lrvI7lGtluPvLt3/APAa+SbzwPrGg6xYvfeRta5j/wBU3+1X1lar5Fsqf7K/7FAQnzGRqHijw/p+pSWV9rul2tyvzNFLOsTUW/iPw/cp+41vTZW/2buJv/Zq8K+K3gnxLrnxOvtQsdK+0QSeXtbzF/u1wGoeDNY0yzl/tXRHiX/gNASq8p9abnluYvI2Mv3vlarMnSsnS4vs1npsUSeUq2i1s/wViaHkXx6/5Jtbf9fsX/oLV82tX0z+0BFs+GMDxJ+7+2r83/AWr5i3VrEwqgy1paPLu3I3/LNvN/8Aiv8Ax2spmqzpsqLfxO33fu1ZkWb62uLbWGfZtiaTzVaqlurs+xvu7t1aF9F58LTM+xl+RVrPjbyk8r+9UgdXpNzutoN//LPcq/8Aj1ZeufNeL/sxrVjw+26z2f3WqPWPOiufNbzdrfJVFGM33K9x+D6yy/DHXU+fct/B8q7v7teLyRf6p9m/a33a9o+EOr3Fn4G8TIsvleW0DqyKv/PKX+9QScT8YIpbb4itud08y0Vtr7k/5ay/3q898+b+/XpHxo3t45glX54vJaJvu/eWWX+7XmbUAO+0y/36Ptcv98VBJ0oWqAn+0y/36FuZd/36ip8f31qQLse5v9a/+7U+ynMu51en1JRE3Wrlj5v29tv3aqs26pbeXbc/71AHaQt/ocv/AFzrlrj/AF3/AAGui09t1syf7Nc2y/O3+9QaF3S2/ctV5vv1W0n/AJa1ZuJ7eCFZZ5Vi+b+KgUTQj/1S1d0uXytYtH3bdsi1l6beW9yjeRKsu3+Jaauq2UTr5t35XzbazCR0XxKvri21WO4sX+Xz2Rv465GHV0/4Se2t47R55Gb5m+ZNtdl8RFu77TbG3lfbArbo2dfu7lrzz7dFY6xHcSurzybYtsC/L8tbBHlOq8RbJfDc+75PLrz6FvN3S/w/w16HqyvLpU6Km1mWvPvKeB9kqfu6CKpSZv3zVs6Hqd7pF5He2d3LayxtvVom2srVnyae88MlxbPvWNf4q6S18Ia3Pptk9jb/AGiCf52Xb80bf7VBnycxkXGvanP4kbVZ9QlurtpPNklnkZ2Zv/iqjvLmWfdcTy+bJc/NurodQ+HPiOOG7u7ay221svm/vW+Zv91aoab4O1jV/Dcep6ciXSzzNb7VX7zf/E1XPEr2Ujn/AJ/4fvVK32uKFnauibwTqGleIdItNeilW2vZPK3Rfer0XQ/hlp+q+G73TJ7i6aeO92x7mXbtb/gNROZXspHiavM3/wBjU9xqFxc2zfab26nZvl+aT7u2tBdDdry5t47RpWtLlYru6b5Vi3N8v+992rereENQ0i5ZLm0uJYtu+OVV/dMv96jmJ9lIwLXVdQ0x5Xs7uW33R+VJt/iWqbLtfZ/s/wAP8P8As05m2vs/2qWr5iR1nO9tfwXC/I0cisrf3a37rxfcX2j3en3UtxL9p2v+9bf8397/AGWrnKKCib5GTY1fSvwH+Put6Rp+m/CXSPC6Xl3ftHa2UttJ83mfMn71f7u1mb/gVfMlfQ37JfiqLSvi6uiNaL9rvZFa2lZtn+zLEzf3drK3/AaCT9K7WNrPSoIfKT93CqbYvurt+X/vmvIf2jNPivvAFjqETrK1le+VJt/hVl/+xrrZoH0+Ge4vLjSYltl81vNaS4aKNm/iVV+7Xyl4yub2L4i+JLeC4RLLVI1lk8iNolnWJv3Xyt/s7qDXC/Eclp+n2i2f7qLbt3f8C+arP2aL+5VZp5YnZ4v9V8r0z+0Zf7hry5/EfSw96J8vKtW9Ls/tniG2t/8AlmzfNVat3wjF5viqP5PN2qzV6R8vA9RsYIrO2iigTyljXYtcF4ol8/4qN/0wtl/4F8v/ANlXextXmdxJ9s8ba3d7vvN5W3+9823/ANlrnkdlKPNIwdW/e6xL/wB8V6R8LYPKs7t9/wB7b8v92vNbhvNv7n/ro1etfD2DyPCq/J96StY/CZy96Ui74oufK8MalL/0xk/4F8teJ6eu+/X/AHa9d8eT7fB938n+s/df99NXlmlr5t/L/srTIkaK1Hdf8eFWWqOSLzYf+BUEGDNLVnbUF1B5T1eji82qJIFWhVqdYPKrQhXzJqAMaOvfP2fbaJdN1u92fL9pWLd/wGvDtQtvs15FL/DX0L8B7aJ/AEl7Lbxbp7uR9u3+7VAekapPaLpUu27tWl/u7vmWsSx82JFSC0i3N826tfWl2+G7lPK8qqNrPK9mqRW8Xy/LVGUjm/iNLdt8NL5PKi+bav8A49R8O7byPA1l/wACo+KDXcXw0uXn+RfMj/8AQqo+E9XltfCtjF5UUq+XWFc6MLE9Jt6sTL5piSuVt/EMv/PpFV3RfEMuoeJGsvsmzy1+8slQb1fhN26tYvJrgdHX/i9+/wDu2X/s1elXS/ua8wtbz7D8abl/K83/AEJfl3ba0OWhL3j1ZvmSs+1tv3NZ/wDwk0LfJ9kl+b/po1bdu0TQq/8As0GuIPMviNFsv9E/6/4//Za9Sj+WH/vmvMviRL5V/wCH5X/hv1f/ANBrr18TWnk/6q4/75rMMOXpLbz79q4L4rWMUXhLf/ekWvQbGeK8T7REn3v71cX8Wl/4o/8A7aLWhl/y8Olsfle2T/pgv/oNW5pdr7K4u18VaZBra2jJLu2/wr/u1pSeIdP85vkuv+/dZnbE5b4/X3m/CWC0VJdy3cG7d935VavlmSvoX43a9p954DtLRXuEk+1x3Ct5f+y1fPFwyb/Nd91axOWrH3hm4VchXcmyqyxbv4G+anSR7Ubb/uVZB1dvBFqFtc3flb90Ks3+992sKOKKLTYrhYovmZkrqPD6xL4Aku4P9e006/8AAf3VctcKi21tuT5mZqzKNfQZd25Nn8Uf3f8AdrrbPTH1fUdPtYtN+2NM08/m+Zt8jaqsv/fTNtrlPCa/62L/AGlb/wAdrsmgt/msrnzfs0m7dFErbpf9UysrL/qtrRVUPiJOQvrZbS0JOn/2c8c7RS2atv2sqq6/+hV33wdu0bTfEEWz975aurbv+mUtcZr2s293Y+bbPFOrN/yygaKJV2xKv3vvNtVfmqjp95LLDcxK7QRxrv3WrbaKs+UqMOY7L4zRSz+KrF5fK3eTJ/rfl/iX+Lb833q8smi2/wAay/7StVvUrz7c9t88reWrfNPIzNVCgkYy0KtJT4vuVQC0qrTliRnVJXSL+7uoVfImZPkdv7y0AaW3d89P20K3+jUNLtm8r+8tSUC/fqJW23ip/s0M2x1SnSf8f8H+9QB0trc+VYfMny1kTSxK7St/C1Xpot2gs6/3a52b5dK/4F/doAs2evWlrrCxTp+7b5GZf4a6TUra3udN+b7rN8rVjaX4aeXwS3i1LhJ1W7+xNasyvt3L/drpvC+g6O8U9qfFEFh8u+Nbxd8W3+JV/wBr/ZqOUDl9N1m00ixuWn/hZtsX96pNQuUvNBtrvyvKZmVqsaPpegS+LLm2gmacSSeVDJeL/e+X/gNbHjfwHqHgyxWyuk/cq22GVvvMq/xUueJfJzHrWi+AH+Inhu21Bddls/LVYmiaHf8AMq/71eOeJvCt34X+Jd3pWoXHmyW3zQS+Xs81W/ir3v4U6v8A2f4Jjt/tCS/7X92sn4qaL/wkb2Wq2MW67VltZNv8Ss3/ALLXztPNKkMZKnL4T6aWTU6uDjUpx94zfB/w0l8Z6DLetqf2CBW8qBlh3eb8vzNXk/jbwu/hPxhe6F/ar3X2Zl2s0flf+zV9V6DeJovh600Szf8Ad20e3/e/2q8hvPCuieP/AIv+Jn1e7v4vszR+R9lkj/u1GDzKpKrKUpe6PGZL+5jGnH3jz3wXrWhaRbakniHR7i8tLm2aL9wq7lb/AIFXo/gH4q+AtK8Dabouo+EvEd/dwqsUzRSrtnb+8u5v/Qa4v/hENE/4Wv8A8Iv9tvPsnmbPPbb5v3d393bXbaP8PvDnhr4p6JcWd1eXm1ZLhorz5vmX7v3V/wBqvVr46nGPunm4PKK0pf3T2zT9D8NXmiLcf8I5daas671tbq5ZZ49397bu+aqOi+B9C8K+DPsi2l/qnkbm/dTqksu5t23+6zV5z8WviXrulWFtpmg3H2eWTc8k6t823/Z/u1xnhf4ifFe+8Papa6fK+sRt8kd1PJEs9szf7X8VeTQWOqv2/N7v8p6dfD4elL6ty80jofHHxE+G+p+HpbKz0rxBazwXMEu26WP+FvmX5Zfl+Wn6D4s8L6Heale69ZavcWlyqvbRad+6l3f9NW+WuA8O/D3UNa8YTaZrm+witlW4uZfMWVm3fd/2VZvmr1W68AfD++sP7K33Xnxr8v8Ape+Vf9ravy16lXM6VDl5vePOp5PiK0ZSj7pzPhGDwV428ZeLfDWjpq1lJqckd/YT3Sr+7Vdvyttb5m3fd+b/AIFXo3jzSvBnh7wwr6vpWvX+nt+6ZrNl+Vv4Wl3Mv/s1eXeBdIl8F/H37DLL58H2JvLlX7rK235v/Ha9rvNX0rV7O70S+eKWK5j2eR/s/wB6vOxmZ1KeIjyfCejgck9ph5c/xHjem/DTwP8AFSa7fwc1/wCH2sPLWf7VGs6ys38Sru+WvKfH3hWLwP4zufD7332ySDa7T+X5W7cv/Aq9++G9jceCfEeu6b+98iRY2hnb96sq/N/3y1ee+LvD0nj/APaK1C3e5WC1Xa1xOi7mRdu3aq1rh8fUliKnNL3TCtlPJQjyx948mjWKVPm83/2WqtxE8dyyfwrX0Xa+AfgxPfTeH4Ibl9UgXa0v2yTz/wDe/wCeW7/drn9K+EWhX/jHW9K1fULyKO08t7ZoG27lbd83/jtd0czoyl9o5P7CxETxVa1PDeqy6H4w0vVYHZWtrlW+X+7/ABf+O7q7LQfh9oWr/FjVPCs9/qKWVp5nl3C+Xvbayr83y/7VSr8PfDy/G5fBq6hftpvl72n3Ks+7yvN/u7a6/rsInN/ZdY9F8M/GLTPC+q32oaR9vglvY/s9yrL8sqt/D/3181UdS+Juj6nrH9p3Mt+s7f3V+X+7UEnw58NJ4/g0eD7Y+ntaNcTXTzN5v3mXau1af8QvDXgfTPDcFvpFlLZXcc3+vi891nXb91mb7rf7tc39oxlUjTidP9k1KX72oaN8r6g9tLFe3SrJH8yq23/d/wDHah/4R+Jv9Y9w3+9O1RaPcvL4etLvyvK2r5TJ/d/2fmrWe8/drVT+I2h8J817a2fDPyzSS/xRLWhDBV2GCu3mPDiaS3N3/wA/EtcPpvm7Lu4k+81zu/3fvNXaLVG4XzdSj+eL/gP3qyqHZho+8cAsT/3K9T0G5u7bQbaKK4l21UX7PF/HF/wKr0bRS/uoN8rf9MG37q15uY5vtGN421Cb+wVhnuPlaZa5LR1/fS/7telXHh7W77/UeH9Zuv8Arlp0su7/AMdrH1TQdV0W2j/tfQtU03z/AN7H9utmt/N2/wC9TIl8RiNVWb/UVaZau6f4cl1y282DW/D9gu7bt1PUVtWb/di/ioGcleN5r7P+eTVPHLXeW/wa1+/k3w6/ojx/3rOO/ut3/fiCt6z/AGf9dRP3+qz/AC/3NBu//a/lVpymZ5P5v+x/49V21avUv+FFWNt/x8+OEtf+mUttbRf+hX1SW/w5+GVn/wAfnxVt/m/55Xdsn/oPn0AeT33my2zJXrXw7+Jfg/wn8OrTT9QeV7tZGdooo/4t1PTwj8H413/8JrqOor/06tLL/wCirGp7Xwb8HRFNLBoXjHVFhXcyxWF+/wD8aoCUTpV+K2ieMUn0zSrK68yONpWeX5azZvjdoltNJZL4c1SWVfk3bolX5aj03TPBViksug+DPEOly7dskurRyxLKv91d07Vcji8PpcNN/wAKFt9z/dn1O9tm8z/Z2/NVGfsjj/FnxS/4S/w3/ZS6UthB5ytuafc3y102i7F0q2i83+Fa27e+u7Z1ex+EXw70nav3p72D5f8Avla6KHxZqawr/wAT3wfZtt/1UCyS7aykb0jCjif7N9yX/gK76rWcWu23ieW70zRLh28vbvlspX/9BrrY/GOpr/zPa/8AbhpLf/E1lf8ACY3st+yT/EXxa6/88oLBbf8A8e3LSNZyNX7H8S9Qh/deF5Zf+3Kf/wCKrLt/hl49XxbP4gvNEli8+PyvmXyv/QmqK61q0XXru0udY8QazbR/6uVtRWJW3L91vvVEs+jyp+48Nfam/wCnrVJZf/QYqCIROiuPCGtwIr3P9jW7L/z9atAv/s1WY9Ru7a28m51vwQjf9hpn/wDQYmrlLff9jX7D4RsLf/t2u5f/AGZalV9Yl+T+z9Ni2/3bCL/2q1A5R5iDxRp9lrl5Y/bPGeiWrW06y+Va213dbv8AyAtXpP8AhHIIf3uq6pO3/TLTm/8AZpVqncT6w2q2iKn2eWCOR/PtViVm+b7vyrUd9PqDWzebrF7E38Pm3/lf/E0FQhynRWuuRWNsqWelazOv95vKi/8AZmrnfFmoJr2m/ZLzR7eJVbd+91Tyv/aVZs09uz/vZUuvl/ik+0f+zVWjltIv9RpX/kPZS5iZQKlxeRRX6yz2mlxNt/dyy3Msq/8AoVSX19u3J/aFgny79tnp0m5v/HWqtNcu2twSy2lw37nZBE1yq7V3f3v4auXU+7UpU/sG189oV/ey3rSr/wCOqtQVE5TxdbSy2zO9vcXS+Rvb7ZtVYv8Aa215lZ30Ut5Faf8ACQJarJ/y3itNirXpHja5ezs4JZPs/wC4b5Wg3Rbf/iq5COxtb4219d6bFdedK3mebuZv9qr5iZR5iXVP3uvMkqeats2z5m3rt/u/+zViapBZedKkFvF83zfdrpLrwr4l1W/u7jSPsv2SSZlXzZ1TctOh+GHiWWFvPfS0/wC3nfVklHw3FEvhufzX/wBZcyRKu3737pWrC1K8lvLNYrlEbd935f7tenr4AeLSoIpdY03dAuzzV/ib+Jv/AGWs+T4YWM8Me7xHbxMv91VqTMwPCNjaW1mrzptnkVbhpVb/AFX91a0vtl3B48ist6eXH5kXy/8AXKVq62z8D6fYor22pxI32SOCRVh3q3lfxf71VtS8NWlj4nsdQW4llkadom/d7P71LmL5Tym+gli0qPd91lV6l0P91DqH+1HXoMmg2Uuj/Z503blb5v4lrNXQ9K0+FookupVZdjbZKyl8JrhYe8eZN1p6/frvm8D6ZPprXts9+u2PdtZl2/drgVXbDv8A73/xVaw+Eyqx5ZEB/wBc1XdN/i/3v46g3fPUtuzwbZVRGZW3bWXetWZHVnT/AA5fWNzZS3sulzWzf8fkm6WJm3bf3qr9z/eWsTWPDeq6DLB/aFvF5U3zWtzHMk8Fyv8AeilX93/wFfmrcis9G8Rpe/2SU0nUrlW3adcyL9kZt+79xK33V/hVW/i/iqlpGq+I/CeqyaDeW6/ZZJ1W80fU4N8Mv+00H97j5ZI/m/2qOYoh0nSk1W5WKe7eL5d3yx76nZbLSn+13Uv2+ORmijVo/mX/AKa/7Ndp4b0zw3rmurL4QuFsdV2+U2h6jOrIzf8ATtct8sv/AFylVZf7rNXmmvWMttrd3b3lldWd2sjfa4rr5Gibd/db5v8AvqqAs7tMltl27/P3b1b7v/AabGv75f8AeqjY3P2Obe1vK25dn9ytJZd0yy/6r5v71SbRhT5eY6az+yfZl814rqJfvRSq21v9n5ajufD+iam/laDqDWF833dO1OTYsrf9MJ22ru/2Zfm/2mpum6g9tDJE1vBdQS/PPBLuRW/2lZfmVv8AdqzJotpr1yv9g3cDSyL/AMgzUWXzW/65M37qX/x1v96oiKRnXfhjTbDwTcNdfb9K8WW2oeU0M/ybYNrfeXb/AHv4922sW0nvV1OPT79IJWkb91Ov+rr0zwrPE2qxaJ4h+xXltbfJHa6svlNaNt+WJZW+aD5v4flX/Zqr4x0Ce5ttNutMeB55pX26U1tHFqC/N83zRfLPt/hZdvy/3qszh7ki3ot54S8GX8X2bT/7Z1tplW5urpv3UH97atU/iRqcWvePNU+w3z3VozbIJZW3tt2r93/gW6tW+sbe2e9sv+EcsH0uDTll+2MypLFJ/tS/63zd3y7Wrz1Z0/1u/wCXb96uWNCMZe0+0dlWv7b4Y8p6N4Hll0zw2tpslZvM+Zl+WtDSfEO2GW3ivZbho5G+8u1ov9n/AGq5Tw/rmsfYGt4L2WVY2/1rLuZV/wCBfNVa3nu2ubm48K6q0uoTqyNY3kaxXLf7v/LKX/gLK3+zXFUyzncmfRUOIo0KVOEY/CdjpfiO7vNS1C72v95bdV2/d2/w1Lpa67/wkmrahFZQQWkiq0sssnzN/urtri9J8ca3YvLp+qvLfqv7qRbxts8H/AmX7y/7W6ur8I6RonjrX/s934glVlVmVWZbKeX/AK67dyy/70VJZdGClzGk87jVjGMfiJ12f8JIupraxJcsv3v3u7d/31tpl1qtxL4t0aZ9Q05IGhkb9629l/2W/ut/u/LWz4+1PQvC+g/2fot3Z3l3J+6/0WaKVYFX+Jtv8VeGSfaF3OuyVW+95v3W/wBpv9qlhsFze9UKzDOadCMY0P8At49b1iKHXkX7VY2sskf+rlltvPXa3/Al/wDQqi0VZ9GvLmaJov36x7VgsmgiXb/s7m3Vw+k69qukQ7LO78qNvuxTr5q1fbxH4oubZd13EjN/Cv7r/wBB+arlg6kafs+YVLPsC5RrSjLmO7XXIor/APdXfm3c8fzRfZPmi2/3m/i3fe/2agjWKC8i1OLVb+W73M7QNp0Cr/3/ANzN/wCOrXnjXl7fakt22qt9ri+RZdq/L/3z8rVsLrniP7N9na9iV/7yxru/9BrP+zpcvuip59hX7tSMvdNGbXvtnxQtHi83z7a0kRm/3v8A9qq3inxD9h8Wadqly9/FJCrKvkRq3mLu+Zfm/wCA1xEN9qei6lJcWd28U+1kaVo1b73+9VLXNa1PV0il1O989o/lVdqr/wCgrVrAc0uaRz18+j7GUYR949ps/FiahZx3dsku1vuq21GX/Z+Wuc0nXJbb4o6yjbka7jXarL97bXm+h+J9V8PXLJY3EsUDf6z92r/+hVfmvL2+v21We7dJ5G3eau2Jv9n/AGaKWXezlI1qcRU6lOnLl96J6PLqt/BrT3dl4YsWdm+a885Ym/8AQd1X18f7XXRNT0SK3vmb5rz7Szef/dXytv3f/Zq4ex8Z+Jd8cUuoLKv3dzWy7mWrOk6frfifXrvT9D83UtQWfzVSCSPz2jZVXcvm/M21l+6q0RwPN/EiVX4gp83NE6CFbPRPEeo+LJ3uFkuFUSMy/d/vN/46tOa3gufGy+K4DLLM1v5cabfvfwf+g15l4o1jxULmfw5rmoP5dtJ5UkHlrE3mL/e/i/76qhF4s8SxaBJpEWqsti0bRMFjj+7/ABf7VP8As+X8xX+smEj7vL7p7PceI5V1tptP0/RtWuoraJ4ryDVZ3Zll+ZV2r8rSr8ytu/i21fvNcll0prf+xYtWgaaOXyNRWTyNyttVm+ZdzfMy1oalB4H0qz0bW/Cvhyzi3WC/2srWF3LFYq373zWl81fvLt+993dXK6z8T/tmrW1/pngzQ7eC3abbaxw/2jFKqsvmNKs+7cy/w7dtbxwXvRkeZ/bdH6vUjLmlKRrNq/iiLb5Hw88JW9tuZGXy5/lb/v8A1BHqPiWR2i/4RTweuz/pnP8A/Hajm+Lfg/xdpS6Z4l8H2Gl3O3ct14WsoLOWdv8All5vm7v9n7u2rWs+CPCF74e0+WL4kWkF5KqyXOl6kgsb22bb/Gky42/7td/sonz31yR5np+q6FPN9niTzZW+7E7M1btx5tnc+VF4aur9tv8Ay56dJLXFSXNppHiHTb3R5bq1uftPmrPBJ8yrXp2raP8AErUNGtotD8P39vbN+/8A7RutWjiWVf8ApkrSrtWpLl7pe0uDxX/ZuzT/AIdLdM3/AC1l8NRSyr/u+fFXBQ3jt8S1u/s+ly3Mcnm+VdQQJbNIv8LL8sG3/wAdrpofCuu6Z/pdz4g8OWVyq7Gb+3FSVv8AvxurmfDref4kkl/tP+xl+bdftu/df98/NUT+ydmH+GUj0+z+LGs21t/pdp8ILNv+nWS2gZf/AAFatiz+Jb6vNHbz+ILWJpP+gTrmqJF/6DXAtPaLNJFefF3Vr3/YttB83b/3/lq/b6v4XZJ0/tXxHf7Y2fzbnTtLt1/9FS1qcxk+JPiJoS+IZNPg1bx9LFA21pbPxB8v/fM8G6ub1a80rUIY7jSr3WZ45P8AWf2t5TyxN/sstcoukefDPLeebE08jP8A8Brol0yKz0GK3iuJZV+95sv8VRKUSOUyG616f8M7zVYNEntLHXbiwZpt8iQXOpRbV2/e/wBDglrzWTrXdeD9atPD1m3m6nLYee21ZbX5W/h/2amAz0S4i/0yN77xxpt0275lutW1bc3/AIFTxLXO6jpFleagzWPhvQdR3NuVYp9Lll/8i3Lf+g1raH490yK5VG8S+Lb2dfmVYtYkgX/0R/7NV7Uviol9D5X/AAkssq/wy6tcy3//AKP+X/x2t+blAxNJ8J6t5OoPB8OtSs544d9o1tpNo/ny/wDPLzbWLcv/AH1W3a+HPixHYRXF58N9Z0j/AK+l8rb/AN8+VWFb6rplzDcyzv4Lv7n/AJZtLoNlt+983m1t295E0MDwWnhSLau3/iXadc2X/pHKtHMBm61c+K9Is2lvruziuV/5c4r1bq5lb+6sXmtXO+HfEet6r4wi8P30v9m3Mi/LL9mWXd/s/uImau08SLdz+D7v/R7iWONfN/f3+qeV8v8Aszsy1xPg+50//hJLF7mKC1VWkZW8+CLa3+9OrK3+7trKXxGkYe7zHcXWmS2MypPrEt0sjf8APFoNvzf7VQTWemRaI2nrrt69pPOv2nz47bbu3f3vNlq3cLaS39slnb7vMb7v2Sx+b/vxFF5v+61XLprSxttmp6JbxLu+ZW8OTxL/AOQryrMzIXSvBkH737bdSr/tTr/7LbNWlDfeD4LP/RrS6lX/AGmuX/8AZoqqfbvAmpzfZIrTRvPX+7/aFq3/AKKlp0en+HF27r21t/l/6DCp/wCj7FaiQolldc8PxQr5WhRbf4f3LP8A+hTtWX/wlulLeSNZ+GtLt5f4p2hi+b/yFRDY6FqsLQ2OsajEyts2Ne6azN/tKv2mLctT2/w2vVT7RbLr15u/54aO0v8A6I82ma+6SQ+LLizvLlLPyIvMk3f6nYy/7u3bUs3jbWG+7e/N/srv/wDZqzdW8Na7pW57lIrdf72pw6hYf+hW1cysuprMqLceFNrNt3f8JLAv/o1Vpcoc8Tpode1OdF+06nLu/wB1V/8AZaY2p3cv3r24lX/bmasuHSvFdzN/ofhzTb/ym+WWz1iC483/AIDE1aH/AAifxG8lZW+Hmst/tLYT7V/4FTDniQSXKSvE+yL5Vb+GqWoaraQIqSvBas33VWoLqW9s4V823gtZVk8ryJ5miZf/AEL71eQeJNQvdV8WsjfPL5nlLFu+7QHMe2fbnnRXWXzV20LOi/efYv8Ad/vVx3hH+0LbSpU1WWLymZfL2eUzf3f4q347x59sUDyusn92Rvu/d/hWsw5it9p3arI8SfLtb/0KteOWbzlu7lNsTfKrNVK6+2xeX5WlXDyN/rFZW+bc3+01Vfs2oQIt3/Z/lfd+95C/wtQHMZPxA/0zTY/IfzWVl+6u7+9UXhe2vYNBsd1vPEsEm5t3y1vRwa3fW2+X5YNv97/pl/vVA0Hnw+bI8u7733lX+6tTL3giaXh9H+03cUFvFK3nb23QebXTLY6g3/Ll/wB82VZPhWDyrln8qVd3965/3q7iO53fO2zb9z5r9l/u0cxJkx6VqbQs/wBil/i/5Zqn8NObStY+0r/o91u3N/d/2q21lsorD79h93/n9b+7LVaS50/yZPn0v/Vt/wAtmb+9RzAVodF1X/nk0X+y0i1ka9pFxbPaXc6Iq+eq/LP/ALVdJHLZfN/pGkRfe+Td/vVm+KJ7RrC2SB4H/ef8sl/2lo5gOMutIlgsPl8ry2jX70n+zXN6pF9jdf8AVfMv96uzvF/4lS/9c1/5Z7/4a5XxNAlykSN88W37rR7N1FX4Tpw3xG/pulPPps8S3ESt5a7V3f7NeCx6ZqGxf+JfdPtXZ/x7M1fRnh3etmr/AL2JflRdy7F/iqNYop4Z7ixR5Vg/ezRSt+9tv7u7/e/vL/wLb92iEvdOav8AEfPy6Hqrfd0y9/78NU66Drez/kE3v/ftq93X7Qz/AOp/1f8Ae/2qc0FxF8jeUqr8jN/d3VfMRyniNnpGp/vYp9MnTdCy7XVq6KzXxBPbQaT4h8NS6zp8a/ufNbbPaf8AXKX7yr/st8v+ytd7JBYt+9lu4tytR58q/wDMQfzW+9t/vUcxXKcZJ4H1qK9bWPDy/wBracpaWeFYvKktv9mWBv4f+mq7l/vba0LBdd1PSLTRPHPh1tdtrYfJeLdeVqFjH/CsFy3ysv8A0zl3R/3dtdv4V0rxHrk0EWg/avPgb93KnyeV/tV6q3wW1PVf+JhqviPS7K7kZUb7HHuVvvf61V/i/wB3b/wKt4832Tohg6kvePmLVPhFrsSSXfhzUINZ03/WyS/8e9zaL/01tfvKv/TVd0X+1WQvgLxAv3nt9v8AvV9Oap8GPFGkQrqvhzxBFqlzA26P7LPJa3MTfxba4nUpbK+ubl/FFlLpurKrP9sg+VZ5P4VngX+L/prFtX+9uqZc32jCrSlS+I8r/wCEQ1WOH5ni21SuPC93d+Q7XEUXlbk2/wDAq7+S2f7myL+597+7WXNZ/ufuQf8Aj1ZcxJmxwXF5YLpniWVtXgVfKjn3KtzAq/3Z/vN/ut8tNbwO87x3uka1Pq8dt+98to/39t/11i+Ztv8AtRMy1JJ8r/N5VSqyK++KVUZW+V13Lt/75quYCT+2rfUdNXTfF8Ta3bKv7u+S7WK7gX+HbP8Adl/3Z93+9UF14D3WEuq+HL1NcsY13SbfkvLZf+msH3tv+0u6L/aWtlb7T9X/AHXiG3lSfbt/tOxtv3q/9dYv9VOv/j3+01UbjT9Q0W5g1XT9T+1W0En7vU9Mb90rf73/ACyb/ZZVamBk6CqRW12kCJtZVesK6s0lmk82KB1Zvm3K1djfarcarftd3KRLctHtuZ1/dNct/eZfu7v9qsK6ttz/ALp/NX+9T5jMbHqvmwx2+q29rf20f3dy7Z4v92X73/fXy0xdP+2bn8PM8u352tWgWKdf+A/db/gLbqha22/3v+/lQNF86/d/4E1IC8uqy3m208Q29xfxL8v2rzGivI/+2v8AF/uy1nzaC1zHLe6NqEF/bqv7yCVfKvIP96L+Jf8AaVmWr7anDc/utXtIr9lX93dK3lXMX+9L/wAtV/2W+aql1bJZ7bix1W3l/uqvyTxf70X8P+9/49VAZtvfOsOyeL/gVXrG5dYf3T/8AVd26qMkW1FRt7K395qjWLyplZU+VaANizvHlmbz99q0n3llb7zf71XGlltkiTYjrI3/AC8ts/75asKGdPtLO33av/aX8nev/AlagCPULaJUleKVPmb7rLtZf/Zf++axJItz+Vv21rX0vn3jS7fvL/erPZts3/xVBcSG8aWJF2pPtb7zXX/stSeekUKussvy/e+Wqk2oSy3K/wClr5a/wxfd/wCAr/DTY2e5uZE+1yy7vur8tBl8Jdm1CVbZZWluEj3fwr92uk8K21v4a1W017xDaatFGv72D/lhuX+9E1c7pun6hLqscVtFLLukXzF27/l3fNX0ZqV5onirwrHpniNHlto/9F/vtA38P+7SkaxjzHzFfXM15qU93O8sss8jOzTt825m/i/vNUG3c6p/tLuq7q2nvpGtz6f9n8pY5GRd33mX+9/u1SX79ESZI9l8B/Fm9tvB9z4U1qXS9N0j7F5TTxWirLP/AL3/AD1+WjSfiboUHj+TTINJs7Xwpc6j5tzdQWS+fHF/dVl+7u27tteZ6C2iN58Wufb2i/hWzWrupRaEyRf2DFqUUjNtZbpV27f9n5q6ISMZR5TuLX4t3ttqttZeEPDnhyC2g2yr9qtFnaKf/n681mVvN/3q9y8RfEb4faj4X0iwuvHOljXrdNl3qChrsy7flbIVW27m+avkqaDyNtl8zxr87baiLLFcM8EblW/iZqYj/9k=") center 38% / cover no-repeat;
+  color: #fff; isolation: isolate; overflow: hidden;
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(20,16,12,0.82) 0%, rgba(20,16,12,0.55) 55%, rgba(20,16,12,0.28) 100%),
+              linear-gradient(0deg, rgba(20,16,12,0.45) 0%, rgba(20,16,12,0) 45%);
+}
+.hero-inner { width: 100%; max-width: 1280px; margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) clamp(1.25rem, 5vw, 3rem); }
+.hero-kicker { font-family: var(--font-label); font-size: 0.78rem; letter-spacing: 0.16em; color: #ffb48f; text-transform: uppercase; margin: 0 0 var(--space-md); }
+.hero h2 { font-weight: 900; font-size: clamp(2.2rem, 1.2rem + 4.6vw, 4.5rem); line-height: 1.12; margin: 0 0 var(--space-md); max-width: none; text-shadow: 0 2px 18px rgba(0,0,0,0.35); }
+.hero p.hero-sub { font-size: clamp(0.95rem, 0.9rem + 0.3vw, 1.1rem); line-height: 1.85; max-width: 38em; margin: 0 0 var(--space-xl); color: rgba(255,255,255,0.92); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.hero-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0 1.6rem; border-radius: 999px; font-weight: 700; font-size: 0.95rem; text-decoration: none; cursor: pointer; transition: transform var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.hero-btn.is-primary { background: var(--primary); color: #fff; border: 1px solid var(--primary); }
+.hero-btn.is-primary:hover { background: #d4562a; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(232,105,58,0.45); }
+.hero-btn.is-ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.6); }
+.hero-btn.is-ghost:hover { background: rgba(255,255,255,0.14); transform: translateY(-2px); }
+.hero-credit { position: absolute; right: 0.9rem; bottom: 0.6rem; font-size: 0.7rem; color: rgba(255,255,255,0.7); }
+
+/* Shop cards: bigger visual, lift + zoom on hover */
+.shop-card { border-radius: var(--rounded-lg); transition: transform var(--dur-long) var(--ease-out), box-shadow var(--dur-long) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.shop-card:hover { background: var(--surface-paper); transform: translateY(-6px); box-shadow: 0 16px 32px rgba(42,38,34,0.16); }
+.card-visual-box { aspect-ratio: 4 / 3; }
+.card-visual-box .scene-canvas { transition: transform 600ms var(--ease-out); transform-origin: center; }
+.shop-card:hover .card-visual-box .scene-canvas { transform: scale(1.08); }
+.card-visual-box:not(.mode-map) { overflow: hidden; }
+.card-title { font-size: 1.3rem; }
+.action-btn.is-primary, .zone-btn.is-active { color: #fff; }
+
+@media (max-width: 640px) {
+  .site-nav ul { gap: 0.8rem; }
+  .site-nav ul a { font-size: 0.8rem; }
+  .site-logo { font-size: 0.9rem; }
+  .hero h2 { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-card:hover, .hero-btn:hover { transform: none; }
+  .shop-card:hover .card-visual-box .scene-canvas { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="site-nav" aria-label="主要導覽">
+  <a class="site-logo" href="#top">SHULIN <b>FOOD</b> MAP</a>
+  <ul>
+    <li><a href="#explore">探索美食</a></li>
+    <li><a href="#map">美食地圖</a></li>
+    <li><a href="#about">關於樹林</a></li>
+  </ul>
+</nav>
+
+<section class="hero" id="top" aria-label="樹林火車站首頁主視覺">
+  <div class="hero-inner">
+    <p class="hero-kicker">Shulin Culinary Atlas</p>
+    <h2>讓我們一起走進<br>樹林街道享受美食</h2>
+    <p class="hero-sub">從樹林火車站出發，走進前站博愛街夜市、後站巷弄老字號與紅磚景觀秘境。跟著這份美食地圖，一起發現新北市樹林區的 25 家在地好味道。</p>
+    <div class="hero-actions">
+      <a class="hero-btn is-primary" href="#explore" id="hero-start">開始探索 <span aria-hidden="true">↓</span></a>
+      <a class="hero-btn is-ghost" href="#map">查看美食地圖</a>
+    </div>
+  </div>
+</section>
+
+<main class="page-grid">
+  <!-- Masthead -->
+  <header class="masthead">
+    <div class="masthead-main">
+      <p class="kicker">SHULIN CULINARY ATLAS · FIVE ZONES · 25 STOPS</p>
+      <h1 class="display-title">樹林美食散步地圖：五大區域 25 家在地名店實景誌</h1>
+      <p class="subhead-moss">以樹林火車站為核心，串聯前站博愛街夜市、主幹道小吃、後站巷弄老字號、秀泰商場與紅磚景觀秘境</p>
+    </div>
+    <div class="seal-stamp" aria-hidden="true">樹林食誌 廿五選</div>
+  </header>
+
+  <!-- KPI Summary Strip -->
+  <section class="kpi-grid" aria-label="美食地圖概覽指標">
+    <div class="washi-card">
+      <span class="kpi-label">CURATED SPOTS</span>
+      <div class="kpi-value">25 家名店</div>
+      <div class="kpi-note">5 大分區每區嚴選 5 家</div>
+    </div>
+    <div class="washi-card">
+      <span class="kpi-label">HERITAGE SPAN</span>
+      <div class="kpi-value">20–38 年</div>
+      <div class="kpi-note">橫跨二代傳承夜市老字號</div>
+    </div>
+    <div class="washi-card">
+      <span class="kpi-label">ACTIVE FILTER</span>
+      <div class="kpi-value" id="kpi-visible-count">25 / 25</div>
+      <div class="kpi-note" id="kpi-active-zone-note">顯示全部五大美食生活圈</div>
+    </div>
+    <div class="washi-card is-accent">
+      <span class="kpi-label">MY FOOD WALK</span>
+      <div class="kpi-value" id="kpi-fav-count">0 家已收藏</div>
+      <div class="kpi-note">點選愛心建立專屬樹林行程</div>
+    </div>
+  </section>
+
+  <!-- Interactive Filter Panel -->
+  <section class="filter-panel" id="explore" aria-label="互動分類與條件篩選">
+    <div>
+      <span class="filter-group-label">步驟 01｜依五大區域與主題分類篩選</span>
+      <div class="pill-row" id="zone-pills">
+        <button type="button" class="zone-btn is-active" data-zone="all" onclick="setZoneFilter('all')">
+          全部區域 (25)
+        </button>
+        <button type="button" class="zone-btn" data-zone="1" onclick="setZoneFilter('1')">
+          <span class="zone-dot" style="background: var(--data-2);"></span>
+          1. 前站 &amp; 博愛街夜市 (5)
+        </button>
+        <button type="button" class="zone-btn" data-zone="2" onclick="setZoneFilter('2')">
+          <span class="zone-dot" style="background: var(--data-1);"></span>
+          2. 車站周邊與主幹道 (5)
+        </button>
+        <button type="button" class="zone-btn" data-zone="3" onclick="setZoneFilter('3')">
+          <span class="zone-dot" style="background: var(--data-4);"></span>
+          3. 後站與巷弄老字號 (5)
+        </button>
+        <button type="button" class="zone-btn" data-zone="4" onclick="setZoneFilter('4')">
+          <span class="zone-dot" style="background: var(--data-5);"></span>
+          4. 樹林秀泰生活廣場 (5)
+        </button>
+        <button type="button" class="zone-btn" data-zone="5" onclick="setZoneFilter('5')">
+          <span class="zone-dot" style="background: var(--data-3);"></span>
+          5. 文青老宅與景觀秘境 (5)
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-controls-row">
+      <div>
+        <span class="filter-group-label">步驟 02｜用餐時段與餐點風格</span>
+        <div class="pill-row" id="tag-pills">
+          <button type="button" class="tag-btn is-active" data-tag="all" onclick="setTagFilter('all')">全部風格</button>
+          <button type="button" class="tag-btn" data-tag="夜市／宵夜" onclick="setTagFilter('夜市／宵夜')">夜市／宵夜</button>
+          <button type="button" class="tag-btn" data-tag="銅板小吃" onclick="setTagFilter('銅板小吃')">銅板小吃</button>
+          <button type="button" class="tag-btn" data-tag="正餐／便當" onclick="setTagFilter('正餐／便當')">正餐／便當</button>
+          <button type="button" class="tag-btn" data-tag="咖啡／甜點" onclick="setTagFilter('咖啡／甜點')">咖啡／甜點</button>
+          <button type="button" class="tag-btn" data-tag="親子／聚餐" onclick="setTagFilter('親子／聚餐')">親子／聚餐</button>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <label class="filter-group-label" for="shop-search">步驟 03｜搜尋店名、路名或必點菜色</label>
+        <input id="shop-search" type="search" class="text-input" placeholder="例如：起司、當歸鴨、水豚、博愛街、蛋撻…" oninput="onSearchInput(this.value)">
+      </div>
+
+      <div>
+        <span class="filter-group-label">散步清單工具</span>
+        <div class="pill-row">
+          <button type="button" id="btn-only-fav" class="action-btn" onclick="toggleOnlyFavorites()">
+            <i data-lucide="heart" width="16" height="16"></i>
+            只看收藏
+          </button>
+          <button type="button" class="action-btn is-primary" onclick="exportFavoritesCsv()">
+            <i data-lucide="download" width="16" height="16"></i>
+            匯出 CSV
+          </button>
+          <button type="button" class="action-btn" onclick="resetAllFilters()">
+            重設篩選
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+      <span id="status-banner-text"></span>
+      <button type="button" class="card-btn" onclick="hideStatusBanner()">關閉提示</button>
+    </div>
+  </section>
+
+  <!-- Interactive Map + Live Shop Spotlight -->
+  <section class="explorer-stage" id="map" aria-label="互動相對位置示意圖與店家實景檢視">
+    <div class="map-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">樹林火車站輻射美食示意圖</h2>
+          <p class="panel-subtitle">依台鐵前站／後站相對方位與距離圈繪製之導覽示意圖（非精確街道測繪），點選座標點即時檢視實景與招牌菜</p>
+        </div>
+        <div class="pill-row">
+          <button type="button" class="card-btn" onclick="focusMapRegion('overview')">全景</button>
+          <button type="button" class="card-btn" onclick="focusMapRegion('front')">前站商圈</button>
+          <button type="button" class="card-btn" onclick="focusMapRegion('back')">後站與秘境</button>
+        </div>
+      </div>
+
+      <div class="map-viewport">
+        <svg id="shulin-map-svg" viewBox="0 0 800 520" role="img" aria-label="樹林五大區域 25 家美食相對位置導覽示意圖">
+          <defs>
+            <pattern id="carto-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f3c98b" stroke-width="0.6" stroke-opacity="0.55" />
+            </pattern>
+            <pattern id="rail-ties" width="14" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#1d1250" stroke-width="2" />
+            </pattern>
+          </defs>
+
+          <!-- Cartographic Linen Paper Grid -->
+          <rect x="0" y="0" width="800" height="520" fill="#fff6e5" />
+          <rect x="0" y="0" width="800" height="520" fill="url(#carto-grid)" />
+
+          <!-- Concentric Distance Rings centered on Shulin Station (390, 270) -->
+          <g id="distance-rings" fill="none" stroke="#e8b96f" stroke-dasharray="4 4">
+            <circle cx="390" cy="270" r="105" stroke-width="1.1" />
+            <circle cx="390" cy="270" r="205" stroke-width="1.1" />
+            <circle cx="390" cy="270" r="320" stroke-width="1" />
+          </g>
+          <g font-family="Geist Mono, Noto Sans TC, monospace" font-size="10.5" fill="#5b4a8a">
+            <text x="398" y="168">≈ 400m 步行 5 分鐘圈</text>
+            <text x="398" y="68">≈ 900m 步行 12 分鐘圈（秀泰／主幹道）</text>
+            <text x="530" y="34">外圍秘境・山區・交流道圈</text>
+          </g>
+
+          <!-- Zone Halos (Subtle geographic pockets) -->
+          <g id="zone-halos">
+            <!-- Zone 1: 前站博愛街夜市 -->
+            <ellipse cx="458" cy="222" rx="88" ry="52" fill="#e8265a" fill-opacity="0.08" stroke="#e8265a" stroke-opacity="0.35" stroke-dasharray="3 3" />
+            <text x="458" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#e8265a">① 前站 &amp; 博愛街夜市圈</text>
+
+            <!-- Zone 2: 主幹道 保安/樹新/俊英 -->
+            <ellipse cx="598" cy="186" rx="112" ry="68" fill="#00917f" fill-opacity="0.08" stroke="#00917f" stroke-opacity="0.35" stroke-dasharray="3 3" />
+            <text x="612" y="110" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f3a5f">② 保安・樹新・俊英主幹道</text>
+
+            <!-- Zone 4: 秀泰生活廣場 -->
+            <rect x="520" y="294" width="128" height="78" rx="4" fill="#3a6cf4" fill-opacity="0.1" stroke="#3a6cf4" stroke-opacity="0.45" />
+            <text x="584" y="286" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3a6cf4">④ 樹林秀泰生活廣場</text>
+
+            <!-- Zone 3: 後站與巷弄老字號 -->
+            <ellipse cx="264" cy="274" rx="92" ry="64" fill="#ff9f1c" fill-opacity="0.1" stroke="#ff9f1c" stroke-opacity="0.4" stroke-dasharray="3 3" />
+            <text x="255" y="202" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ff9f1c">③ 後站與巷弄老字號</text>
+
+            <!-- Zone 5: 老宅與山區秘境 -->
+            <ellipse cx="164" cy="404" rx="122" ry="74" fill="#1d1250" fill-opacity="0.06" stroke="#1d1250" stroke-opacity="0.3" stroke-dasharray="3 3" />
+            <text x="164" y="322" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d1250">⑤ 文青老宅・景觀秘境・庭園</text>
+          </g>
+
+          <!-- TRA Railway Axis (Northeast to Southwest through Shulin Station) -->
+          <g id="rail-corridor">
+            <line x1="120" y1="415" x2="670" y2="122" stroke="#1d1250" stroke-width="5" stroke-opacity="0.22" />
+            <line x1="120" y1="415" x2="670" y2="122" stroke="#1d1250" stroke-width="1.6" stroke-dasharray="10 6" />
+            <text x="155" y="384" transform="rotate(-28 155 384)" font-size="10.5" font-weight="600" fill="#5b4a8a">台鐵縱貫線（往山佳／板橋方向）</text>
+          </g>
+
+          <!-- Central Anchor: TRA Shulin Station -->
+          <g id="station-anchor" transform="translate(390, 270)">
+            <rect x="-54" y="-16" width="108" height="32" rx="2" fill="#1d1250" />
+            <text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff6e5">台鐵 樹林火車站</text>
+            <text x="24" y="-22" font-size="10" font-weight="600" fill="#e8265a">▲ 前站出口</text>
+            <text x="-66" y="30" font-size="10" font-weight="600" fill="#ff9f1c">▼ 後站出口</text>
+          </g>
+
+          <!-- Dynamic Pins Layer -->
+          <g id="map-pins-layer"></g>
+
+          <!-- Compass Rose & Scale Attribution -->
+          <g transform="translate(744, 468)" font-family="Geist Mono, sans-serif" font-size="10" fill="#5b4a8a">
+            <circle cx="0" cy="0" r="18" fill="#fffcf5" stroke="#1d1250" stroke-width="1" />
+            <path d="M 0 -13 L 4 0 L 0 -3 L -4 0 Z" fill="#e8265a" />
+            <path d="M 0 13 L 4 0 L 0 3 L -4 0 Z" fill="#1d1250" opacity="0.35" />
+            <text x="0" y="-22" text-anchor="middle" font-weight="700" fill="#1d1250">N</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="map-legend">
+        <span class="legend-item"><span class="zone-dot" style="background: var(--data-2);"></span>① 前站博愛夜市</span>
+        <span class="legend-item"><span class="zone-dot" style="background: var(--data-1);"></span>② 主幹道經典小吃</span>
+        <span class="legend-item"><span class="zone-dot" style="background: var(--data-4);"></span>③ 後站巷弄老字號</span>
+        <span class="legend-item"><span class="zone-dot" style="background: var(--data-5);"></span>④ 樹林秀泰廣場</span>
+        <span class="legend-item"><span class="zone-dot" style="background: var(--data-3);"></span>⑤ 老宅與景觀秘境</span>
+      </div>
+    </div>
+
+    <!-- Right: Live Shop Spotlight Inspector -->
+    <aside class="inspector-panel" id="shop-inspector" aria-label="焦點店家實景詳情">
+      <div class="inspector-visual-wrap mode-map" id="inspector-visual-wrap">
+        <canvas id="inspector-canvas" class="scene-canvas" width="640" height="360"></canvas>
+        <iframe id="inspector-map" class="scene-map" title="焦點店家 Google 地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        <a class="map-open-link" id="inspector-map-link" href="#" target="_blank" rel="noopener">📍 在 Google 地圖開啟</a>
+        <div class="scene-view-tabs" id="inspector-view-tabs"></div>
+        <span class="scene-badge" id="inspector-code">NO. 01</span>
+        <span class="scene-zone-chip" id="inspector-zone-chip">1. 樹林車站前站 &amp; 博愛街夜市商圈</span>
+      </div>
+
+      <div class="inspector-body">
+        <div class="inspector-title-row">
+          <h3 class="inspector-title" id="inspector-title">樹林大眾牛排</h3>
+          <button type="button" class="card-btn" id="inspector-fav-btn" onclick="toggleFavoriteSelected()">
+            <i data-lucide="heart" width="15" height="15"></i>
+            <span id="inspector-fav-label">收藏</span>
+          </button>
+        </div>
+
+        <div class="address-line">
+          <i data-lucide="map-pin" width="15" height="15"></i>
+          <span id="inspector-address">新北市樹林區博愛街52號</span>
+        </div>
+
+        <div class="highlight-box" id="inspector-highlight"></div>
+
+        <div>
+          <span class="card-dishes-label">MUST-ORDER · 必點招牌餐點</span>
+          <div class="dish-list" id="inspector-dishes"></div>
+        </div>
+
+        <div class="inspector-actions">
+          <div class="nav-pair">
+            <button type="button" class="card-btn" onclick="stepSelectedShop(-1)">
+              <i data-lucide="chevron-left" width="15" height="15"></i>
+              上一家
+            </button>
+            <button type="button" class="card-btn" onclick="stepSelectedShop(1)">
+              下一家
+              <i data-lucide="chevron-right" width="15" height="15"></i>
+            </button>
+          </div>
+          <button type="button" class="card-btn" onclick="scrollToCardSelected()">
+            <i data-lucide="arrow-down" width="15" height="15"></i>
+            跳至卡片清單
+          </button>
+        </div>
+        <div class="card-links" id="inspector-links"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- 25 Shop Cards Grid -->
+  <section id="cards" aria-label="樹林 25 家名店詳細實景卡片">
+    <div class="section-header">
+      <h2 class="section-title">實景門面與招牌餐點圖鑑</h2>
+      <span class="result-count" id="grid-result-count">共顯示 25 家名店</span>
+    </div>
+
+    <div class="empty-state" id="empty-state">
+      <h3 style="margin: 0; font-family: var(--font-headline);">目前篩選條件下沒有符合的店家</h3>
+      <p style="margin: 0; color: var(--on-surface-variant);">請嘗試切換不同區域分類、清除搜尋關鍵字，或取消「只看收藏」篩選。</p>
+      <div>
+        <button type="button" class="action-btn is-primary" onclick="resetAllFilters()">重設所有篩選條件</button>
+      </div>
+    </div>
+
+    <div class="card-grid" id="shop-cards-grid"></div>
+  </section>
+
+  <!-- Data & Itinerary Breakdown -->
+  <section class="insight-grid" id="about" aria-label="五大分區餐點屬性統計與推薦散步路線">
+    <div class="chart-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">五大區域美食屬性分佈</h2>
+          <p class="panel-subtitle">統計 25 家名店在「正餐／宵夜／銅板／咖啡甜點／親子聚餐」的涵蓋面向（部分店家橫跨多時段）</p>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="zone-breakdown-chart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">快速載入官方建議行程</h2>
+          <p class="panel-subtitle">一鍵將來源筆記中的經典動線加入「我的散步清單」</p>
+        </div>
+      </div>
+      <div class="route-cards">
+        <article class="route-item">
+          <h3>樹林車站半日美食巡禮（5 站經典）</h3>
+          <p class="route-stops">樹林黑肉圓 → 樹林紅麵線 → 炭厚囍 → LAIFA 來發咖啡所 → 極黑家阿義腿庫飯 / 大眾牛排 / 博愛街夜市</p>
+          <div>
+            <button type="button" class="card-btn" onclick="applyPresetRoute('halfday')">
+              <i data-lucide="route" width="15" height="15"></i>
+              套用半日巡禮至收藏
+            </button>
+          </div>
+        </article>
+        <article class="route-item">
+          <h3>樹林慢活一日遊（萌寵老宅 × 秀泰 × 宵夜）</h3>
+          <p class="route-stops">紅磚園邸老宅餐廳 → 樹林秀泰生活廣場（北村豆腐家 / 燒丼 / 時時香）→ 博愛街夜市 → 深夜三媽臭臭鍋</p>
+          <div>
+            <button type="button" class="card-btn" onclick="applyPresetRoute('fullday')">
+              <i data-lucide="sparkles" width="15" height="15"></i>
+              套用一日慢活至收藏
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sources Footer -->
+  <footer class="sources-footer">
+    <strong>資料來源與編纂說明：</strong>
+    本互動地圖內容完整整理自筆記來源資料：《樹林美食 5 大區域與主題分類》、《樹林慢活一日遊：影城購物、老宅萌寵與神級宵夜行程》、《樹林車站美食半日遊路線指南》、Trip Moments「2026 秀泰生活樹林店餐廳美食推薦」、Klook 客路部落格「樹林美食推薦」、KKday 部落格「樹林夜市美食精選」、WalkerLand 窩客島「樹林人秘密美食清單」、GOMAJI 夠麻吉、ETtoday 旅遊雲、巴哈姆特創作大廳（ShowCafe 食記）、新北市政府捷運工程局工頭誌及 Uber Eats 商家資訊。每張卡片預設直接嵌入 Google 地圖（可拖曳、縮放，並可從地圖拖曳小黃人進入街景查看真實店面）；亦可切換為手繪店面示意圖，或放入自己的實景照片。地圖需連上網路才會顯示。
+  </footer>
+</main>
+
+<api-shim></api-shim>
+<div class="photo-modal" id="photo-modal" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
+  <div class="photo-dialog">
+    <h3 id="photo-modal-title">店面照片</h3>
+    <p id="photo-modal-sub">貼上圖片網址或上傳照片；未設定時顯示手繪店面示意圖。照片只儲存在您這台裝置的瀏覽器中。</p>
+    <div class="photo-preview"><canvas id="photo-preview-canvas" width="640" height="360"></canvas></div>
+    <div>
+      <label for="photo-url-input">圖片網址（https://…）</label>
+      <input type="url" id="photo-url-input" placeholder="https://example.com/storefront.jpg" autocomplete="off">
+    </div>
+    <div class="photo-row">
+      <button type="button" class="card-btn" onclick="applyPhotoUrl()"><i data-lucide="link" width="15" height="15"></i>套用網址</button>
+      <button type="button" class="card-btn" onclick="document.getElementById('photo-file-input').click()"><i data-lucide="upload" width="15" height="15"></i>上傳照片</button>
+      <input type="file" id="photo-file-input" accept="image/*" style="display:none" onchange="onPhotoFile(this)">
+    </div>
+    <div class="photo-row">
+      <button type="button" class="card-btn" onclick="removeShopPhoto()"><i data-lucide="trash-2" width="15" height="15"></i>移除照片</button>
+      <button type="button" class="card-btn" onclick="closePhotoModal()"><i data-lucide="check" width="15" height="15"></i>完成</button>
+    </div>
+    <p id="photo-modal-msg" role="status"></p>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. DATASET: 25 Grounded Shulin Culinary Stops across 5 Zones
+// =========================================================================
+const ZONES = {
+  1: { name: `1. 樹林車站前站 & 博愛街夜市商圈`, short: `前站 & 博愛夜市`, color: `#e8265a` },
+  2: { name: `2. 車站周邊與主幹道經典小吃`, short: `主幹道經典小吃`, color: `#00917f` },
+  3: { name: `3. 樹林火車站後站與巷弄老字號`, short: `後站與巷弄老店`, color: `#ff9f1c` },
+  4: { name: `4. 樹林秀泰生活廣場`, short: `樹林秀泰廣場`, color: `#3a6cf4` },
+  5: { name: `5. 樹林文青老宅、景觀秘境與特色庭園`, short: `老宅與景觀秘境`, color: `#1d1250` }
+};
+
+const SHOPS = [
+  // --- ZONE 1 ---
+  {
+    id: 1, code: `01`, zone: 1,
+    name: `樹林大眾牛排`,
+    address: `新北市樹林區博愛街52號`,
+    highlight: `在地經營超過 30 年（已歷 38 年由第二代傳承）的超人氣牛排館。下午 5 點開店前門口常現排隊人潮，內用需先領取號碼牌；提供抹醬吐司、玉米濃湯、多款飲料及冰淇淋無限享用，且加麵不加價。`,
+    dishes: [`炙燒起司系列排餐（爆漿起司瀑布）`, `黑胡椒／蒜香羅勒排餐`, `無限享用抹醬吐司與玉米濃湯`],
+    tags: [`夜市／宵夜`, `正餐／便當`, `親子／聚餐`],
+    mapX: 432, mapY: 224,
+    scene: { arch: `nightmarket_shop`, signText: `樹林大眾牛排`, signBg: `#b2291c`, signFg: `#fff8ec`, awning: `#c93829`, dish: `steak_cheese`, accent: `#e2a832` }
+  },
+  {
+    id: 2, code: `02`, zone: 1,
+    name: `鐘及美味斗六當歸鴨`,
+    address: `新北市樹林區博愛街143號`,
+    highlight: `網路評價高達 4.4 分的夜市排隊名店。當歸湯頭以珍貴中藥材熬製，喝起來溫順甘醇且內用可免費續湯，是夜市暖胃代表。`,
+    dishes: [`招牌鴨腿飯（整隻去骨切片鴨腿蓋滿白飯）`, `中藥材甘醇當歸鴨湯（免費續湯）`],
+    tags: [`夜市／宵夜`, `正餐／便當`],
+    mapX: 486, mapY: 205,
+    scene: { arch: `nightmarket_shop`, signText: `斗六當歸鴨`, signBg: `#8c1d18`, signFg: `#f9dfa0`, awning: `#2a1a66`, dish: `duck_rice`, accent: `#a6632b` }
+  },
+  {
+    id: 3, code: `03`, zone: 1,
+    name: `鑫家鄉黑石頭烤玉米`,
+    address: `新北市樹林區博愛街夜市內`,
+    highlight: `堅持現點現烤，建議先預約或點餐後先逛夜市再回來取餐。嚴選 Q 彈糯玉米，刷上特製醬油膏、豬油與中藥粉調配的獨門醬汁，鹹香入味。`,
+    dishes: [`黑石頭炭烤糯玉米（特製中藥豬油醬汁）`],
+    tags: [`夜市／宵夜`, `銅板小吃`],
+    mapX: 458, mapY: 245,
+    scene: { arch: `nightmarket_stall`, signText: `鑫家鄉黑石頭烤玉米`, signBg: `#231d19`, signFg: `#f4b844`, awning: `#8a2f22`, dish: `grilled_corn`, accent: `#d47824` }
+  },
+  {
+    id: 4, code: `04`, zone: 1,
+    name: `醇醇滷味`,
+    address: `新北市樹林區博愛街121號門口（鄰近博愛街135號）`,
+    highlight: `深夜限定超人氣排隊滷味（約凌晨 02:00～05:30 營業），「爆肝也要排隊買」的樹林深夜傳奇。滷汁鹹中帶甘甜，蘊含清香中藥味與淡淡麻油香。`,
+    dishes: [`限量雞皮（每人限購3份）`, `甜不辣`, `杏鮑菇`, `百頁豆腐`, `雞爪／雞翅`],
+    tags: [`夜市／宵夜`, `銅板小吃`],
+    mapX: 472, mapY: 230,
+    scene: { arch: `nightmarket_stall`, signText: `醇醇滷味 深夜限定`, signBg: `#fff6e5`, signFg: `#b2291c`, awning: `#1d1250`, dish: `luwei`, accent: `#9e5a2b` }
+  },
+  {
+    id: 5, code: `05`, zone: 1,
+    name: `萬記臭豆腐 / 老牌黑輪`,
+    address: `新北市樹林區博愛街151 / 155號`,
+    highlight: `兩家老字號攤位共用熱鬧用餐空間，一次品嚐酥炸與關東煮雙重經典。萬記臭豆腐金黃香酥，肉圓皮 Q 飽滿，隔壁老牌黑輪湯頭清甜。`,
+    dishes: [`萬記金黃臭豆腐（搭泡菜與特製辣醬）`, `皮Q飽滿肉圓`, `老牌黑輪高麗菜捲`],
+    tags: [`夜市／宵夜`, `銅板小吃`],
+    mapX: 505, mapY: 222,
+    scene: { arch: `twin_stall`, signText: `萬記臭豆腐｜老牌黑輪`, signBg: `#d67d22`, signFg: `#1d1250`, awning: `#3d5446`, dish: `stinky_tofu`, accent: `#d9a436` }
+  },
+
+  // --- ZONE 2 ---
+  {
+    id: 6, code: `06`, zone: 2,
+    name: `樹林紅麵線`,
+    address: `新北市樹林區保安街一段22之5號（距車站約400公尺）`,
+    highlight: `週二至六 15:00–23:00 營業（週日、一公休），是在地老店也是藝人林心如的口袋愛店。大骨高湯搭手工紅麵線口感紮實不軟爛，大腸處理極乾淨軟 Q 無腥味。`,
+    dishes: [`手工大腸紅麵線（可單點大腸・推薦加辣）`, `獨門醬汁甜不辣`],
+    tags: [`銅板小吃`, `夜市／宵夜`],
+    mapX: 554, mapY: 168,
+    scene: { arch: `street_tile`, signText: `樹林紅麵線・甜不辣`, signBg: `#9e2a22`, signFg: `#fff8ec`, awning: `#9e2a22`, dish: `red_vermicelli`, accent: `#b84a24` }
+  },
+  {
+    id: 7, code: `07`, zone: 2,
+    name: `極黑家 阿義腿庫飯`,
+    address: `新北市樹林區俊英街106-1號（樹新路／俊英街口）`,
+    highlight: `樹林人氣便當扛壩子，常未開門即現排隊人潮。腿庫肉質扎實且滷得入口即化，肥瘦參半配上濕潤筍乾相當下飯，選擇障礙者必點「大綜合飯」。`,
+    dishes: [`招牌腿庫飯`, `大綜合飯（排骨＋紅燒肉＋香腸）`],
+    tags: [`正餐／便當`],
+    mapX: 668, mapY: 162,
+    scene: { arch: `modern_street`, signText: `極黑家 阿義腿庫飯`, signBg: `#1d1250`, signFg: `#e5b94c`, awning: `#2c2823`, dish: `leg_rice`, accent: `#964b22` }
+  },
+  {
+    id: 8, code: `08`, zone: 2,
+    name: `保安街無名麵店`,
+    address: `新北市樹林區保安街一段136號旁`,
+    highlight: `超高 CP 值的隱藏銅板小吃，陪伴在地人吃飽吃滿的日常老攤。一顆滷蛋僅需 10 元，早午晚餐皆能花少少預算獲得十足飽足感。`,
+    dishes: [`蒜泥肉燥炒麵（必加甜辣醬）`, `10元滷蛋`, `四神湯／貢丸湯`],
+    tags: [`銅板小吃`, `正餐／便當`],
+    mapX: 598, mapY: 142,
+    scene: { arch: `alley_cart`, signText: `保安街無名麵店`, signBg: `#ffeacc`, signFg: `#1d1250`, awning: `#5d6d64`, dish: `street_noodles`, accent: `#c95d2b` }
+  },
+  {
+    id: 9, code: `09`, zone: 2,
+    name: `炭厚囍`,
+    address: `新北市樹林區樹新路140號`,
+    highlight: `主幹道炭烤早午餐專賣，堅持所有食材皆以真炭火烘烤。招牌大腸包小腸融入酸菜與香脆蒜餅（口感如可樂果般酥脆），打造層次豐富的懷舊台味。`,
+    dishes: [`碳烤咔滋大腸包小腸（酸菜＋香脆蒜餅）`],
+    tags: [`銅板小吃`, `正餐／便當`],
+    mapX: 638, mapY: 215,
+    scene: { arch: `wood_corner`, signText: `炭厚囍・真炭火`, signBg: `#3a2d24`, signFg: `#f4e3c1`, awning: `#ff9f1c`, dish: `charcoal_sausage`, accent: `#c84b28` }
+  },
+  {
+    id: 10, code: `10`, zone: 2,
+    name: `三媽臭臭鍋（樹林樹新／中山店）`,
+    address: `新北市樹林區樹新路38號（近濟安宮）／中山路一段176號`,
+    highlight: `樹新店營業至凌晨 12:00，被網友封為三媽界「傳奇 Top 0」神級分店；中山店在 Uber Eats 亦獲 4.7 星（700+ 評價）。湯頭格外濃郁，風味完全融入高湯中。`,
+    dishes: [`大腸臭臭鍋（$215）`, `元寶南瓜鍋（$230）`, `沙茶牛肉鍋（$225）`, `滷鴨血（$50）`],
+    tags: [`正餐／便當`, `夜市／宵夜`],
+    mapX: 540, mapY: 224,
+    scene: { arch: `street_tile`, signText: `三媽臭臭鍋 樹林店`, signBg: `#b8291d`, signFg: `#ffe869`, awning: `#b8291d`, dish: `stinky_pot`, accent: `#d64927` }
+  },
+
+  // --- ZONE 3 ---
+  {
+    id: 11, code: `11`, zone: 3,
+    name: `樹林黑肉圓`,
+    address: `新北市樹林區後站街3巷91-3號`,
+    highlight: `出後站即達、在地經營逾 20 年老字號。採清蒸方式製作，內餡包裹飽滿黑豬絞肉、竹筍與紅蘿蔔絲，外皮軟 Q 不油膩。`,
+    dishes: [`清蒸黑肉圓`, `韭菜豬血湯（大骨與蝦米熬製）`],
+    tags: [`銅板小吃`, `正餐／便當`],
+    mapX: 298, mapY: 266,
+    scene: { arch: `alley_steamer`, signText: `樹林黑肉圓`, signBg: `#fff8ec`, signFg: `#9e2a22`, awning: `#00917f`, dish: `steamed_rouyuan`, accent: `#8f4a2b` }
+  },
+  {
+    id: 12, code: `12`, zone: 3,
+    name: `三分鐘熱度`,
+    address: `新北市樹林區車站後站周邊`,
+    highlight: `後站深受推崇的手作烘焙名店，主打現烤出爐的層次酥皮甜點，奶香濃郁不膩口，是通勤族與甜點控的後站口袋名單。`,
+    dishes: [`千層蛋撻（外皮層次分明）`, `卡士達泡芙`, `明太子麵包`],
+    tags: [`咖啡／甜點`, `銅板小吃`],
+    mapX: 262, mapY: 298,
+    scene: { arch: `bakery_window`, signText: `三分鐘熱度 手作烘焙`, signBg: `#4c3828`, signFg: `#f9ebd2`, awning: `#c29b61`, dish: `egg_tart`, accent: `#d9922b` }
+  },
+  {
+    id: 13, code: `13`, zone: 3,
+    name: `杦窩 Jiuwo_studio`,
+    address: `新北市樹林區車站後站廣場周邊`,
+    highlight: `後站質感水池造景咖啡廳，店內水池設計取得韓國授權（@bradys___），空間寬敞極好拍照，還有可愛店狗相伴！`,
+    dishes: [`椒麻奶油鮮蝦義大利麵（$280）`, `奶油松露蛤蜊義大利麵（$270）`, `焦糖布丁（$110）`, `椪柑伯爵戚風（$160）`],
+    tags: [`咖啡／甜點`, `正餐／便當`],
+    mapX: 320, mapY: 312,
+    scene: { arch: `pool_cafe`, signText: `杦窩 Jiuwo_studio`, signBg: `#ffeacc`, signFg: `#1d1250`, awning: `#00917f`, dish: `pool_pasta`, accent: `#c96b3b` }
+  },
+  {
+    id: 14, code: `14`, zone: 3,
+    name: `翔皓雞排`,
+    address: `新北市樹林區鎮前街（車站周邊）`,
+    highlight: `樹林車站附近排隊炸物名店，雞排醃料帶有淡淡中藥香氣並撒上特製胡椒粉，現炸出鍋香氣四溢，肉質鮮嫩多汁。`,
+    dishes: [`中藥香特製雞排`, `鮮嫩雞柳條`, `現炸雞翅`],
+    tags: [`銅板小吃`, `夜市／宵夜`],
+    mapX: 332, mapY: 228,
+    scene: { arch: `nightmarket_stall`, signText: `翔皓雞排`, signBg: `#e5b94c`, signFg: `#1d1250`, awning: `#9e2a22`, dish: `fried_chicken`, accent: `#d4822a` }
+  },
+  {
+    id: 15, code: `15`, zone: 3,
+    name: `九分雞蛋糕`,
+    address: `新北市樹林區博愛街140號`,
+    highlight: `復古攤車造型的人氣排隊甜點，糕體綿密扎實，邊角刻意烤出如餅乾般的酥脆焦邊，包餡口味流沙爆漿。`,
+    dishes: [`蛋黃流沙奶酥雞蛋糕`, `黑糖麻糬雞蛋糕`, `經典原味雞蛋糕`],
+    tags: [`銅板小吃`, `咖啡／甜點`],
+    mapX: 215, mapY: 256,
+    scene: { arch: `retro_cart`, signText: `九分雞蛋糕`, signBg: `#f4e7cf`, signFg: `#5a3821`, awning: `#ff9f1c`, dish: `egg_cake`, accent: `#d69b38` }
+  },
+
+  // --- ZONE 4 ---
+  {
+    id: 16, code: `16`, zone: 4,
+    name: `燒丼株式會社`,
+    address: `新北市樹林區樹新路40-6號 7 樓（秀泰生活樹林店）`,
+    highlight: `秀泰 7 樓美食區超人氣燒肉丼飯專賣店。以獨門研發的野郎醬與黑豆醬醪醬炙燒肉片，肉質軟嫩、鹹甜醬香超級下飯。`,
+    dishes: [`野郎燒豬丼`, `醬醪雞腿丼`],
+    tags: [`正餐／便當`, `親子／聚餐`],
+    mapX: 548, mapY: 318,
+    scene: { arch: `mall_japanese`, signText: `燒丼株式會社`, signBg: `#1d1250`, signFg: `#fff6e5`, awning: `#9e2a22`, dish: `donburi`, accent: `#c45127` }
+  },
+  {
+    id: 17, code: `17`, zone: 4,
+    name: `北村豆腐家`,
+    address: `新北市樹林區樹新路40-6號 7 樓（秀泰生活樹林店）`,
+    highlight: `自秀泰試營運起便大排長龍的韓式豆腐鍋名店，豆腐滑嫩、湯頭濃郁下飯，內用更提供多款韓式涼拌小菜無限吃到飽。`,
+    dishes: [`韓式嫩豆腐煲`, `無限續盤韓式涼拌小菜`],
+    tags: [`正餐／便當`, `親子／聚餐`],
+    mapX: 585, mapY: 325,
+    scene: { arch: `mall_korean`, signText: `北村豆腐家`, signBg: `#2e2621`, signFg: `#e5c88c`, awning: `#5e4a38`, dish: `tofu_stew`, accent: `#c93829` }
+  },
+  {
+    id: 18, code: `18`, zone: 4,
+    name: `童鍋 親子火鍋`,
+    address: `新北市樹林區樹新路40-6號 6 樓（秀泰生活樹林店）`,
+    highlight: `北歐風質感的親子火鍋店！主打自然無負擔蔬菜湯底，店內貼心設有球池與溜滑梯遊戲區，並提供可愛車車餐具盛裝兒童餐。`,
+    dishes: [`自然蔬菜湯底鍋物`, `車車餐具兒童套餐`],
+    tags: [`親子／聚餐`, `正餐／便當`],
+    mapX: 622, mapY: 318,
+    scene: { arch: `mall_kids`, signText: `童鍋 親子火鍋`, signBg: `#c8f5ee`, signFg: `#2a1a66`, awning: `#6b8a78`, dish: `kids_pot`, accent: `#00917f` }
+  },
+  {
+    id: 19, code: `19`, zone: 4,
+    name: `築間幸福鍋物`,
+    address: `新北市樹林區樹新路40-6號 7 樓（秀泰生活樹林店）`,
+    highlight: `自助吧蔬菜、蛋餃/芋頭/玉米鍋料、麵食與雞蛋選擇極豐富，附明治 8 種冰淇淋與霜淇淋，停車折抵方便，用餐限時 100 分鐘。`,
+    dishes: [`胡椒豬骨湯／桌邊爆炒石頭湯`, `板腱牛／梅花豬`, `醬料區麻辣牛B醬`],
+    tags: [`正餐／便當`, `親子／聚餐`, `夜市／宵夜`],
+    mapX: 560, mapY: 352,
+    scene: { arch: `mall_hotpot`, signText: `築間幸福鍋物`, signBg: `#fff6e5`, signFg: `#1d1250`, awning: `#2c2823`, dish: `stone_pot`, accent: `#ff9f1c` }
+  },
+  {
+    id: 20, code: `20`, zone: 4,
+    name: `時時香 RICE BAR`,
+    address: `新北市樹林區樹新路40-6號 7 樓（秀泰生活樹林店）`,
+    highlight: `跨菜系中菜聚餐首選！門口以醒目天燈造景與台灣米品種展示為特色，氛圍大器喜氣，適合親友聚餐共享。`,
+    dishes: [`金銀饅頭（金黃酥脆搭煉乳）`, `多款台灣米配跨菜系中菜`],
+    tags: [`親子／聚餐`, `正餐／便當`],
+    mapX: 612, mapY: 352,
+    scene: { arch: `mall_lantern`, signText: `時時香 RICE BAR`, signBg: `#9e2a22`, signFg: `#f4d88c`, awning: `#4c1f1a`, dish: `mantou`, accent: `#d9922b` }
+  },
+
+  // --- ZONE 5 ---
+  {
+    id: 21, code: `21`, zone: 5,
+    name: `紅磚園邸老宅餐廳`,
+    address: `新北市樹林區太平路247巷9號`,
+    highlight: `紅磚古宅改造的輕工業風老宅餐廳，最大亮點是戶外庭院養有超可愛的水豚君與狐獴，可近距離互動餵食，是樹林慢活首選。`,
+    dishes: [`義式烤雞腿排伐木工人蕃茄飯`, `小惡魔骰子牛蒜味辣椒麵`, `卡皮巴拉特調飲品`],
+    tags: [`親子／聚餐`, `正餐／便當`, `咖啡／甜點`],
+    mapX: 218, mapY: 378,
+    scene: { arch: `redbrick_capybara`, signText: `紅磚園邸`, signBg: `#3a2d24`, signFg: `#f4e7cf`, awning: `#8c3b2b`, dish: `capybara_meal`, accent: `#b84a24` }
+  },
+  {
+    id: 22, code: `22`, zone: 5,
+    name: `LAIFA Coffee Store 來發咖啡所`,
+    address: `新北市樹林區啟智街111號`,
+    highlight: `樹林極具質感的巷弄文青咖啡廳，外牆純白網美牆極好拍照，連藝人彭于晏也曾專程到訪打卡。`,
+    dishes: [`招牌提拉米蘇（濃厚咖啡與淡淡酒香）`, `單品手沖咖啡`],
+    tags: [`咖啡／甜點`],
+    mapX: 268, mapY: 398,
+    scene: { arch: `white_minimal`, signText: `LAIFA 來發咖啡所`, signBg: `#ffffff`, signFg: `#1d1250`, awning: `#f3c98b`, dish: `tiramisu`, accent: `#6f4e37` }
+  },
+  {
+    id: 23, code: `23`, zone: 5,
+    name: `微間素生 MI-KAN STUDIO`,
+    address: `新北市樹林區篤行路三段巷弄`,
+    highlight: `保留紅磚、矮牆與水泥原始質感的復古老宅咖啡廳，將歲月痕跡揉入甜點飲品之中，驚喜感十足。`,
+    dishes: [`隱藏版「酒釀櫻桃氣泡飲」（配香草冰淇淋與草莓糖葫蘆）`],
+    tags: [`咖啡／甜點`],
+    mapX: 160, mapY: 424,
+    scene: { arch: `old_brick_cafe`, signText: `微間素生 MI-KAN`, signBg: `#5c4d42`, signFg: `#fff6e5`, awning: `#7a3b2e`, dish: `cherry_soda`, accent: `#b82929` }
+  },
+  {
+    id: 24, code: `24`, zone: 5,
+    name: `TREE TOP KAFFA 樹頂上`,
+    address: `新北市樹林區德和街17巷15號`,
+    highlight: `隱身於樹林山區的秘境景觀咖啡廳，視野遼闊毫無遮蔽，傍晚至夜間能同時欣賞夕陽餘暉與浪漫萬家燈火夜景。`,
+    dishes: [`景觀手沖／特調咖啡`, `夕陽午茶甜點`],
+    tags: [`咖啡／甜點`, `親子／聚餐`],
+    mapX: 84, mapY: 368,
+    scene: { arch: `hilltop_deck`, signText: `TREE TOP 樹頂上`, signBg: `#2e2621`, signFg: `#f4d88c`, awning: `#00917f`, dish: `hilltop_coffee`, accent: `#d9822b` }
+  },
+  {
+    id: 25, code: `25`, zone: 5,
+    name: `五葉松庭園餐廳`,
+    address: `新北市樹林區佳園路三段（近樹林交流道／北大社區）`,
+    highlight: `擁有寬廣庭園造景的中式合菜餐廳，深受慶生、尾牙與家族聚餐青睞，提供道地台菜與川菜合菜，並附有古早味免費雞油飯。`,
+    dishes: [`台菜／川菜海鮮合菜`, `古早味免費雞油飯`],
+    tags: [`親子／聚餐`, `正餐／便當`],
+    mapX: 145, mapY: 468,
+    scene: { arch: `pine_garden`, signText: `五葉松庭園餐廳`, signBg: `#3a2d24`, signFg: `#e5c88c`, awning: `#2a1a66`, dish: `pine_banquet`, accent: `#00917f` }
+  }
+];
+
+// =========================================================================
+// 2. APPLICATION STATE (Synced with notebookAppApi)
+// =========================================================================
+let appState = {
+  activeZone: `all`,
+  activeTag: `all`,
+  searchQuery: ``,
+  onlyFavorites: false,
+  selectedId: 1,
+  favorites: []
+};
+
+let breakdownChartInstance = null;
+
+// =========================================================================
+// 3. REAL-SCENE ARCHITECTURAL & CULINARY CANVAS RENDERER
+// =========================================================================
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawBrickWall(ctx, x, y, w, h, baseColor, mortarColor) {
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = mortarColor;
+  ctx.lineWidth = 1;
+  const bh = 12;
+  const bw = 26;
+  for (let row = 0; row * bh < h; row++) {
+    const yy = y + row * bh;
+    ctx.beginPath();
+    ctx.moveTo(x, yy);
+    ctx.lineTo(x + w, yy);
+    ctx.stroke();
+    const offset = (row % 2) * (bw / 2);
+    for (let col = -offset; col < w; col += bw) {
+      ctx.beginPath();
+      ctx.moveTo(x + col, yy);
+      ctx.lineTo(x + col, Math.min(yy + bh, y + h));
+      ctx.stroke();
+    }
+  }
+}
+
+function drawSteam(ctx, cx, cy, count, color) {
+  ctx.save();
+  ctx.strokeStyle = color || `rgba(255, 250, 240, 0.55)`;
+  ctx.lineWidth = 2;
+  ctx.lineCap = `round`;
+  for (let i = 0; i < count; i++) {
+    const ox = cx + (i - (count - 1) / 2) * 14;
+    ctx.beginPath();
+    ctx.moveTo(ox, cy);
+    ctx.bezierCurveTo(ox - 7, cy - 14, ox + 7, cy - 28, ox - 2, cy - 44);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawLantern(ctx, x, y, r, color) {
+  ctx.save();
+  ctx.strokeStyle = `#2a221c`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r - 8);
+  ctx.lineTo(x, y - r);
+  ctx.stroke();
+
+  const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, 2, x, y, r * 1.3);
+  g.addColorStop(0, `#ffe59e`);
+  g.addColorStop(0.55, color || `#c93829`);
+  g.addColorStop(1, `#6e1912`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.85, r, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = `#1d1250`;
+  ctx.fillRect(x - r * 0.38, y - r - 2, r * 0.76, 3);
+  ctx.fillRect(x - r * 0.32, y + r - 1, r * 0.64, 3);
+  ctx.restore();
+}
+
+function drawSignboard(ctx, x, y, w, h, text, bg, fg, style) {
+  ctx.save();
+  // Drop shadow for physical signboard depth
+  ctx.fillStyle = `rgba(20, 18, 15, 0.35)`;
+  roundRectPath(ctx, x + 3, y + 4, w, h, 3);
+  ctx.fill();
+
+  // Sign body
+  ctx.fillStyle = bg;
+  roundRectPath(ctx, x, y, w, h, 3);
+  ctx.fill();
+
+  // Sign rim
+  ctx.strokeStyle = style === `minimal` ? `#f3c98b` : `rgba(255,255,255,0.28)`;
+  ctx.lineWidth = 1.5;
+  roundRectPath(ctx, x, y, w, h, 3);
+  ctx.stroke();
+
+  // Subtle top highlight for lightbox sheen
+  const sheen = ctx.createLinearGradient(x, y, x, y + h);
+  sheen.addColorStop(0, `rgba(255, 255, 255, 0.22)`);
+  sheen.addColorStop(0.5, `rgba(255, 255, 255, 0)`);
+  sheen.addColorStop(1, `rgba(0, 0, 0, 0.14)`);
+  ctx.fillStyle = sheen;
+  roundRectPath(ctx, x, y, w, h, 3);
+  ctx.fill();
+
+  // Sign text
+  ctx.fillStyle = fg;
+  ctx.textAlign = `center`;
+  ctx.textBaseline = `middle`;
+  const fontSize = text.length > 9 ? 15 : text.length > 6 ? 17 : 19;
+  ctx.font = `700 ${fontSize}px "Noto Serif TC", "Noto Sans TC", sans-serif`;
+  ctx.fillText(text, x + w / 2, y + h / 2 + 1, w - 16);
+  ctx.restore();
+}
+
+function drawAwning(ctx, x, y, w, h, color1, color2) {
+  ctx.save();
+  const stripes = 10;
+  const sw = w / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? color1 : (color2 || `#fff6e5`);
+    ctx.beginPath();
+    ctx.moveTo(x + i * sw, y);
+    ctx.lineTo(x + (i + 1) * sw, y);
+    ctx.lineTo(x + (i + 1) * sw + 4, y + h);
+    ctx.lineTo(x + i * sw - 2, y + h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Bottom scallop shadow
+  ctx.fillStyle = `rgba(20, 18, 15, 0.28)`;
+  ctx.fillRect(x - 2, y + h, w + 6, 6);
+  ctx.restore();
+}
+
+function drawArchitectureBackground(ctx, W, H, shop) {
+  const s = shop.scene;
+  // 1. Sky / Ambient Environment
+  if (s.arch.startsWith(`nightmarket`) || s.arch === `twin_stall`) {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, `#1d222c`);
+    sky.addColorStop(0.5, `#2f2926`);
+    sky.addColorStop(1, `#45372d`);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Distant warm bokeh lights
+    [[60, 48, 22], [115, 36, 16], [560, 52, 24], [600, 38, 14]].forEach(([bx, by, br]) => {
+      const bg = ctx.createRadialGradient(bx, by, 1, bx, by, br);
+      bg.addColorStop(0, `rgba(255, 214, 125, 0.45)`);
+      bg.addColorStop(1, `rgba(255, 214, 125, 0)`);
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Building facade left-center
+    drawBrickWall(ctx, 26, 64, 345, 232, `#d9cfc1`, `rgba(110, 96, 80, 0.25)`);
+    // Warm shop interior window
+    const winGlow = ctx.createLinearGradient(54, 146, 54, 265);
+    winGlow.addColorStop(0, `#ffe3a8`);
+    winGlow.addColorStop(1, `#d49a52`);
+    ctx.fillStyle = winGlow;
+    ctx.fillRect(54, 146, 265, 118);
+
+    // Interior counter & silhouettes
+    ctx.fillStyle = `#6e4e37`;
+    ctx.fillRect(54, 224, 265, 40);
+    ctx.fillStyle = `#c2c6c9`;
+    ctx.fillRect(66, 204, 140, 22);
+    ctx.fillStyle = `rgba(255,255,255,0.22)`;
+    ctx.fillRect(62, 152, 55, 68);
+
+    // Awning & Lanterns
+    drawAwning(ctx, 20, 112, 355, 34, s.awning, `#fff6e5`);
+    drawSignboard(ctx, 36, 48, 286, 48, s.signText, s.signBg, s.signFg, `lightbox`);
+    drawLantern(ctx, 342, 134, 14, `#c93829`);
+    drawLantern(ctx, 368, 134, 14, `#d97c24`);
+
+    if (s.arch === `nightmarket_stall`) {
+      // Exposed glowing bulbs under stall roof
+      for (let bx = 46; bx <= 300; bx += 52) {
+        const bulb = ctx.createRadialGradient(bx, 152, 1, bx, 152, 20);
+        bulb.addColorStop(0, `#fff8d6`);
+        bulb.addColorStop(1, `rgba(255, 220, 130, 0)`);
+        ctx.fillStyle = bulb;
+        ctx.beginPath();
+        ctx.arc(bx, 152, 20, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (s.arch === `street_tile` || s.arch === `modern_street` || s.arch === `alley_cart` || s.arch === `wood_corner` || s.arch === `alley_steamer` || s.arch === `retro_cart` || s.arch === `bakery_window` || s.arch === `pool_cafe`) {
+    // Daytime/Dusk Taiwanese Street & Arcade Architecture
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, s.arch === `pool_cafe` ? `#d9e2e6` : `#cfd8dc`);
+    sky.addColorStop(0.65, `#e6ded1`);
+    sky.addColorStop(1, `#bfb3a2`);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Arcade building column & mosaic tile wall
+    const wallColor = s.arch === `modern_street` ? `#2d2a26` : s.arch === `wood_corner` ? `#dcd3c4` : s.arch === `pool_cafe` ? `#ebe7df` : `#d7d0c3`;
+    ctx.fillStyle = wallColor;
+    ctx.fillRect(22, 34, 360, 268);
+
+    // Tile lines
+    ctx.strokeStyle = `rgba(28, 27, 24, 0.1)`;
+    ctx.lineWidth = 1;
+    for (let ty = 48; ty < 280; ty += 18) {
+      ctx.beginPath(); ctx.moveTo(22, ty); ctx.lineTo(382, ty); ctx.stroke();
+    }
+
+    // Shop interior glass/open front
+    const interior = ctx.createLinearGradient(44, 132, 44, 272);
+    interior.addColorStop(0, s.arch === `pool_cafe` ? `#e4ecee` : `#f7dfb0`);
+    interior.addColorStop(1, s.arch === `pool_cafe` ? `#b8ccd2` : `#cfa368`);
+    ctx.fillStyle = interior;
+    ctx.fillRect(44, 132, 300, 142);
+
+    if (s.arch === `pool_cafe`) {
+      // Korean-licensed shallow reflecting pool & stepping stones & cute dog silhouette
+      ctx.fillStyle = `#8fb2bd`;
+      ctx.fillRect(44, 224, 300, 50);
+      ctx.fillStyle = `#e8e3d9`;
+      ctx.fillRect(80, 242, 44, 12);
+      ctx.fillRect(148, 242, 44, 12);
+      // Shop dog silhouette by pool edge
+      ctx.fillStyle = `#8a5d3b`;
+      ctx.beginPath(); ctx.ellipse(258, 220, 16, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(272, 210, 8, 0, Math.PI * 2); ctx.fill();
+    } else if (s.arch === `alley_steamer`) {
+      // Stacked bamboo/metal steamers billowing white steam
+      for (let st = 0; st < 4; st++) {
+        ctx.fillStyle = `#c8b38d`;
+        ctx.fillRect(72, 222 - st * 15, 58, 12);
+        ctx.strokeStyle = `#6e5a3e`;
+        ctx.strokeRect(72, 222 - st * 15, 58, 12);
+      }
+      drawSteam(ctx, 101, 158, 3);
+    } else if (s.arch === `retro_cart` || s.arch === `alley_cart`) {
+      // Wooden pushcart / noodle stall counter
+      ctx.fillStyle = `#7a5234`;
+      ctx.fillRect(58, 186, 195, 84);
+      ctx.strokeStyle = `#452b18`;
+      ctx.strokeRect(58, 186, 195, 84);
+      ctx.fillStyle = `#b8c2c7`;
+      ctx.fillRect(74, 168, 70, 18);
+      drawSteam(ctx, 108, 160, 2);
+    } else if (s.arch === `bakery_window`) {
+      // Bakery golden pastry trays in warm display window
+      ctx.fillStyle = `#593e2b`;
+      ctx.fillRect(58, 184, 240, 80);
+      for (let px = 76; px < 268; px += 34) {
+        ctx.fillStyle = `#e09b3d`;
+        ctx.beginPath(); ctx.ellipse(px, 210, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(px, 238, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      // Stainless steel prep station & warm counter
+      ctx.fillStyle = `#b8bec2`;
+      ctx.fillRect(56, 202, 225, 68);
+      ctx.fillStyle = `rgba(255,255,255,0.4)`;
+      ctx.fillRect(56, 168, 225, 34);
+    }
+
+    drawAwning(ctx, 20, 102, 360, 28, s.awning, `#fff6e5`);
+    drawSignboard(ctx, 40, 44, 290, 46, s.signText, s.signBg, s.signFg, `street`);
+  } else if (s.arch.startsWith(`mall_`)) {
+    // Showtime Plaza Indoor Mall Architecture
+    const mallBg = ctx.createLinearGradient(0, 0, 0, H);
+    mallBg.addColorStop(0, `#dcd6cb`);
+    mallBg.addColorStop(0.7, `#ffeacc`);
+    mallBg.addColorStop(1, `#e8b96f`);
+    ctx.fillStyle = mallBg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Mall ceiling recessed warm spotlights
+    for (let lx = 80; lx < 360; lx += 85) {
+      const spot = ctx.createRadialGradient(lx, 24, 2, lx, 24, 42);
+      spot.addColorStop(0, `#fff8e0`);
+      spot.addColorStop(1, `rgba(255, 248, 224, 0)`);
+      ctx.fillStyle = spot;
+      ctx.beginPath(); ctx.arc(lx, 24, 42, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Storefront timber slats / architectural framing
+    ctx.fillStyle = s.arch === `mall_kids` ? `#e8efe8` : `#3b3028`;
+    ctx.fillRect(24, 42, 355, 248);
+
+    // Warm restaurant interior glow
+    ctx.fillStyle = s.arch === `mall_kids` ? `#f6f9f4` : `#f3d9a8`;
+    ctx.fillRect(46, 118, 310, 162);
+
+    // Vertical wooden slats
+    ctx.fillStyle = s.arch === `mall_kids` ? `#9cb3a4` : `#594230`;
+    for (let sx = 46; sx < 140; sx += 14) {
+      ctx.fillRect(sx, 118, 5, 162);
+    }
+
+    if (s.arch === `mall_japanese`) {
+      // Noren curtains
+      for (let nx = 152; nx < 310; nx += 42) {
+        ctx.fillStyle = `#9e2a22`;
+        ctx.fillRect(nx, 118, 36, 48);
+        ctx.fillStyle = `#fff6e5`;
+        ctx.beginPath(); ctx.arc(nx + 18, 142, 8, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (s.arch === `mall_lantern`) {
+      // 時時香 signature sky lanterns + rice jar display
+      drawLantern(ctx, 290, 148, 18, `#d6432b`);
+      drawLantern(ctx, 326, 165, 15, `#e29b2d`);
+      ctx.fillStyle = `#e8e3d5`;
+      for (let jx = 160; jx < 250; jx += 28) {
+        ctx.fillRect(jx, 180, 18, 28);
+      }
+    } else if (s.arch === `mall_kids`) {
+      // Ball pit & colorful slide silhouette behind glass
+      const ballCols = [`#e8265a`, `#00917f`, `#d9922b`, `#3a6cf4`];
+      for (let b = 0; b < 18; b++) {
+        ctx.fillStyle = ballCols[b % 4];
+        ctx.beginPath(); ctx.arc(165 + (b * 11) % 140, 248 + (b % 3) * 8, 7, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    drawSignboard(ctx, 42, 56, 280, 48, s.signText, s.signBg, s.signFg, `mall`);
+  } else {
+    // Zone 5: Heritage Courtyard, Minimalist White Cafe, Mountain Sunset, Pine Garden
+    if (s.arch === `hilltop_deck`) {
+      // Sunset & twinkling city lights panorama
+      const sunset = ctx.createLinearGradient(0, 0, 0, H);
+      sunset.addColorStop(0, `#29324a`);
+      sunset.addColorStop(0.42, `#9c4b3b`);
+      sunset.addColorStop(0.68, `#e89c54`);
+      sunset.addColorStop(1, `#2b2420`);
+      ctx.fillStyle = sunset;
+      ctx.fillRect(0, 0, W, H);
+
+      // Mountain ridges
+      ctx.fillStyle = `#2a2a2d`;
+      ctx.beginPath();
+      ctx.moveTo(0, 195); ctx.lineTo(140, 155); ctx.lineTo(290, 185); ctx.lineTo(440, 150); ctx.lineTo(640, 190); ctx.lineTo(640, 290); ctx.lineTo(0, 290);
+      ctx.closePath(); ctx.fill();
+
+      // City night lights sparkles in valley
+      ctx.fillStyle = `#ffe294`;
+      for (let lx = 24; lx < 420; lx += 13) {
+        const ly = 205 + ((lx * 37) % 48);
+        ctx.fillRect(lx, ly, 2.5, 2.5);
+      }
+
+      // Wooden deck canopy & string bulbs
+      ctx.fillStyle = `#453324`;
+      ctx.fillRect(28, 78, 300, 18);
+      ctx.fillRect(36, 96, 12, 185);
+      ctx.fillRect(306, 96, 12, 185);
+      for (let bx = 56; bx <= 290; bx += 46) {
+        ctx.fillStyle = `#fff3ba`;
+        ctx.beginPath(); ctx.arc(bx, 102, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      drawSignboard(ctx, 42, 34, 240, 42, s.signText, s.signBg, s.signFg, `wood`);
+    } else if (s.arch === `white_minimal`) {
+      // LAIFA pure white architectural facade
+      ctx.fillStyle = `#e6e2d8`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = `#ffffff`;
+      ctx.fillRect(34, 34, 340, 250);
+      ctx.strokeStyle = `#f3c98b`;
+      ctx.strokeRect(34, 34, 340, 250);
+      // Black steel glass doorway
+      ctx.fillStyle = `#2a2926`;
+      ctx.fillRect(210, 118, 122, 166);
+      ctx.fillStyle = `#e8d8bd`;
+      ctx.fillRect(218, 126, 106, 150);
+      // Minimal bench & potted olive tree
+      ctx.fillStyle = `#bfb9ae`;
+      ctx.fillRect(72, 242, 105, 16);
+      ctx.fillStyle = `#00917f`;
+      ctx.beginPath(); ctx.arc(72, 194, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `#70543a`;
+      ctx.fillRect(62, 224, 20, 46);
+      drawSignboard(ctx, 56, 66, 210, 42, s.signText, s.signBg, s.signFg, `minimal`);
+    } else if (s.arch === `pine_garden`) {
+      // 五葉松庭園餐廳: pine tree silhouettes + traditional pavilion
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, `#cad7cd`);
+      sky.addColorStop(1, `#e7e2d5`);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Garden roof pavilion
+      ctx.fillStyle = `#3b3733`;
+      ctx.beginPath();
+      ctx.moveTo(28, 126); ctx.lineTo(195, 74); ctx.lineTo(368, 126); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = `#ebe4d6`;
+      ctx.fillRect(58, 126, 280, 148);
+      ctx.fillStyle = `#8c472e`;
+      ctx.fillRect(58, 126, 12, 148);
+      ctx.fillRect(326, 126, 12, 148);
+
+      // Sculpted five-needle pine clouds
+      ctx.fillStyle = `#2f4a36`;
+      [[62, 168, 34], [98, 148, 28], [326, 182, 32]].forEach(([px, py, pr]) => {
+        ctx.beginPath(); ctx.ellipse(px, py, pr, pr * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      });
+      drawSignboard(ctx, 94, 52, 205, 42, s.signText, s.signBg, s.signFg, `wood`);
+    } else {
+      // Red brick heritage house (紅磚園邸 & 微間素生)
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, `#d7ded7`);
+      sky.addColorStop(1, `#ebe5d8`);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      drawBrickWall(ctx, 32, 62, 338, 224, `#9e4b36`, `#d8cfc2`);
+      // Industrial black-framed windows
+      ctx.fillStyle = `#1d1250`;
+      ctx.fillRect(62, 134, 126, 108);
+      ctx.fillStyle = `#f7dfa8`;
+      ctx.fillRect(68, 140, 54, 46);
+      ctx.fillRect(128, 140, 54, 46);
+      ctx.fillRect(68, 192, 54, 44);
+      ctx.fillRect(128, 192, 54, 44);
+
+      if (s.arch === `redbrick_capybara`) {
+        // Courtyard lawn + cute capybara & upright meerkat!
+        ctx.fillStyle = `#59724e`;
+        ctx.fillRect(28, 248, 344, 46);
+        // Capybara silhouette
+        ctx.fillStyle = `#7c5838`;
+        ctx.beginPath(); ctx.ellipse(248, 248, 26, 17, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(272, 236, 12, 10, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `#2a1d13`;
+        ctx.beginPath(); ctx.arc(277, 234, 2, 0, Math.PI * 2); ctx.fill();
+        // Upright Meerkat
+        ctx.fillStyle = `#9e7e56`;
+        ctx.beginPath(); ctx.ellipse(308, 244, 6, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(308, 225, 6, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Raw concrete low wall & trailing vines for 微間素生
+        ctx.fillStyle = `#aba69c`;
+        ctx.fillRect(28, 234, 344, 52);
+        ctx.fillStyle = `#00917f`;
+        for (let vx = 42; vx < 210; vx += 24) {
+          ctx.beginPath(); ctx.arc(vx, 82 + (vx % 18), 11, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      drawSignboard(ctx, 56, 48, 220, 44, s.signText, s.signBg, s.signFg, `wood`);
+    }
+  }
+}
+
+function drawSignatureDishForeground(ctx, W, H, shop) {
+  const dish = shop.scene.dish;
+  // Foreground wooden/slate tasting counter surface on bottom-right
+  const tableGrad = ctx.createLinearGradient(0, 228, 0, H);
+  tableGrad.addColorStop(0, `#4f3d2f`);
+  tableGrad.addColorStop(1, `#2c2119`);
+  ctx.fillStyle = tableGrad;
+  ctx.beginPath();
+  ctx.moveTo(270, 360);
+  ctx.lineTo(340, 236);
+  ctx.lineTo(W, 212);
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Table bevel highlight
+  ctx.strokeStyle = `rgba(255, 242, 220, 0.22)`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(270, 360);
+  ctx.lineTo(340, 236);
+  ctx.lineTo(W, 212);
+  ctx.stroke();
+
+  const cx = 492;
+  const cy = 278;
+
+  // Cast shadow beneath plate
+  ctx.save();
+  ctx.fillStyle = `rgba(15, 12, 10, 0.48)`;
+  ctx.beginPath();
+  ctx.ellipse(cx + 6, cy + 16, 94, 42, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (dish === `steak_cheese`) {
+    // Cast-iron skillet + steak + torched cheese waterfall + egg
+    ctx.fillStyle = `#1d1250`;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 94, 44, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `#44403a`; ctx.lineWidth = 3; ctx.stroke();
+    // Noodles
+    ctx.fillStyle = `#e8c266`;
+    ctx.beginPath(); ctx.ellipse(cx - 26, cy + 4, 34, 18, 0, 0, Math.PI * 2); ctx.fill();
+    // Steak
+    ctx.fillStyle = `#6e331e`;
+    ctx.beginPath(); ctx.ellipse(cx + 18, cy - 2, 42, 22, -0.1, 0, Math.PI * 2); ctx.fill();
+    // Melted torched cheese waterfall
+    ctx.fillStyle = `#f7cf54`;
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, cy - 16);
+    ctx.quadraticCurveTo(cx + 22, cy - 28, cx + 52, cy - 8);
+    ctx.quadraticCurveTo(cx + 42, cy + 20, cx + 10, cy + 14);
+    ctx.quadraticCurveTo(cx - 10, cy + 24, cx - 18, cy + 2);
+    ctx.closePath(); ctx.fill();
+    // Torched sear spots
+    ctx.fillStyle = `#a85119`;
+    ctx.beginPath(); ctx.arc(cx + 15, cy - 8, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 32, cy + 2, 4, 0, Math.PI * 2); ctx.fill();
+    // Egg
+    ctx.fillStyle = `#fffefb`;
+    ctx.beginPath(); ctx.ellipse(cx - 46, cy - 10, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#f09a1a`;
+    ctx.beginPath(); ctx.arc(cx - 46, cy - 10, 7, 0, Math.PI * 2); ctx.fill();
+    drawSteam(ctx, cx, cy - 30, 3);
+  } else if (dish === `duck_rice`) {
+    // Rice bowl covered in glossy sliced duck leg + herbal soup bowl
+    ctx.fillStyle = `#fff9ee`;
+    ctx.beginPath(); ctx.ellipse(cx - 20, cy + 4, 68, 34, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#8c4c26`;
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath(); ctx.ellipse(cx - 46 + i * 11, cy + (i % 2) * 4 - 2, 16, 10, 0.35, 0, Math.PI * 2); ctx.fill();
+    }
+    // Duck skin highlight
+    ctx.fillStyle = `#c97b3e`;
+    ctx.beginPath(); ctx.ellipse(cx - 20, cy - 4, 38, 12, 0, 0, Math.PI * 2); ctx.fill();
+    // Side dark angelica soup bowl
+    ctx.fillStyle = `#2a2622`;
+    ctx.beginPath(); ctx.ellipse(cx + 66, cy - 18, 36, 19, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#4f2a14`;
+    ctx.beginPath(); ctx.ellipse(cx + 66, cy - 18, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
+    drawSteam(ctx, cx + 66, cy - 34, 2);
+  } else if (dish === `grilled_corn`) {
+    // Diagonal charred waxy corn on skewer over dark stones
+    ctx.fillStyle = `#292623`;
+    for (let sx = cx - 50; sx <= cx + 50; sx += 16) {
+      ctx.beginPath(); ctx.arc(sx, cy + 16, 10, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.translate(cx, cy - 6);
+    ctx.rotate(-0.35);
+    ctx.fillStyle = `#cfa03c`;
+    roundRectPath(ctx, -62, -16, 124, 32, 14); ctx.fill();
+    // Dark savory sauce glaze & charred spots
+    ctx.fillStyle = `#6e2e14`;
+    for (let kx = -48; kx <= 44; kx += 15) {
+      ctx.beginPath(); ctx.ellipse(kx, (kx % 2) * 5 - 3, 6, 4, 0.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = `#dfd8c6`;
+    ctx.fillRect(60, -3, 28, 6);
+  } else if (dish === `luwei`) {
+    // Braised platter: glossy chicken skin, tempura, king oyster mushroom, tofu, scallions
+    ctx.fillStyle = `#fff9ee`;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 86, 40, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#8a4a24`;
+    ctx.beginPath(); ctx.ellipse(cx - 28, cy - 4, 24, 15, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#b87638`;
+    ctx.beginPath(); ctx.ellipse(cx + 16, cy - 8, 22, 13, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#d6b685`;
+    ctx.fillRect(cx - 12, cy + 4, 24, 16);
+    ctx.fillStyle = `#e8decb`;
+    ctx.fillRect(cx + 22, cy + 2, 26, 16);
+    // Scallions
+    ctx.fillStyle = `#4a7c44`;
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath(); ctx.arc(cx - 32 + i * 10, cy - 8 + (i % 3) * 7, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (dish === `stinky_tofu` || dish === `fried_chicken`) {
+    // Golden fried cubes/cutlet with pickled cabbage / pepper dust
+    ctx.fillStyle = `#ece8dd`;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 84, 38, 0, 0, Math.PI * 2); ctx.fill();
+    if (dish === `stinky_tofu`) {
+      const cubes = [[-36, -12], [0, -14], [28, -8], [-22, 6], [14, 8]];
+      cubes.forEach(([ox, oy]) => {
+        ctx.fillStyle = `#d9932c`;
+        roundRectPath(ctx, cx + ox - 14, cy + oy - 10, 28, 20, 4); ctx.fill();
+        ctx.fillStyle = `#9e2a22`;
+        ctx.beginPath(); ctx.arc(cx + ox, cy + oy, 4, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = `#e8dfc0`;
+      ctx.beginPath(); ctx.ellipse(cx + 38, cy + 4, 18, 11, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = `#d98d26`;
+      ctx.beginPath(); ctx.ellipse(cx - 10, cy, 56, 26, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `#70421b`;
+      for (let p = 0; p < 14; p++) {
+        ctx.fillRect(cx - 42 + (p * 7) % 66, cy - 12 + (p * 5) % 22, 2, 2);
+      }
+    }
+  } else if (dish === `red_vermicelli` || dish === `tofu_stew` || dish === `stinky_pot` || dish === `kids_pot` || dish === `stone_pot`) {
+    // Ceramic bowl or individual hotpot bubbling with rich toppings
+    const isPot = dish !== `red_vermicelli`;
+    ctx.fillStyle = isPot ? `#23211e` : `#fff9ee`;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 2, 82, 42, 0, 0, Math.PI * 2); ctx.fill();
+    const soupColor = dish === `tofu_stew` ? `#c4331d` : dish === `red_vermicelli` ? `#964b22` : dish === `kids_pot` ? `#e6c87e` : `#c88a4b`;
+    ctx.fillStyle = soupColor;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 2, 70, 34, 0, 0, Math.PI * 2); ctx.fill();
+    // Toppings
+    ctx.fillStyle = `#fff9ee`;
+    ctx.beginPath(); ctx.arc(cx - 22, cy - 6, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#7d9960`;
+    ctx.beginPath(); ctx.ellipse(cx + 22, cy - 4, 16, 9, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#b83227`;
+    ctx.beginPath(); ctx.ellipse(cx - 4, cy + 8, 18, 9, 0, 0, Math.PI * 2); ctx.fill();
+    if (dish === `tofu_stew`) {
+      ctx.fillStyle = `#f59c1a`;
+      ctx.beginPath(); ctx.arc(cx, cy - 4, 7, 0, Math.PI * 2); ctx.fill();
+    }
+    drawSteam(ctx, cx, cy - 32, 3);
+  } else if (dish === `leg_rice` || dish === `donburi` || dish === `pine_banquet` || dish === `capybara_meal`) {
+    // Rich Taiwanese/Japanese meat-over-rice platter
+    ctx.fillStyle = dish === `donburi` ? `#231f1d` : `#fff9ee`;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 2, 84, 40, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#fffefb`;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 66, 30, 0, 0, Math.PI * 2); ctx.fill();
+    if (dish === `capybara_meal`) {
+      // Tomato rice + roasted chicken leg + capybara iced drink
+      ctx.fillStyle = `#d6653b`;
+      ctx.beginPath(); ctx.ellipse(cx - 20, cy, 34, 20, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `#8c4724`;
+      ctx.beginPath(); ctx.ellipse(cx + 24, cy + 2, 26, 16, 0.2, 0, Math.PI * 2); ctx.fill();
+      // Cute latte glass
+      ctx.fillStyle = `#e8c499`;
+      roundRectPath(ctx, cx + 62, cy - 48, 28, 42, 4); ctx.fill();
+      ctx.fillStyle = `#8c5d38`;
+      ctx.beginPath(); ctx.arc(cx + 76, cy - 50, 12, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = `#8a3c1e`;
+      for (let m = 0; m < 5; m++) {
+        ctx.beginPath(); ctx.ellipse(cx - 32 + m * 16, cy - 4 + (m % 2) * 8, 16, 11, 0.3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = `#d9a441`;
+      ctx.beginPath(); ctx.ellipse(cx + 26, cy + 10, 20, 9, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    drawSteam(ctx, cx, cy - 28, 2);
+  } else if (dish === `egg_tart` || dish === `egg_cake` || dish === `mantou` || dish === `tiramisu`) {
+    // Golden Pastry / Dessert Plate
+    ctx.fillStyle = `#fffcf5`;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 4, 84, 38, 0, 0, Math.PI * 2); ctx.fill();
+    if (dish === `tiramisu`) {
+      ctx.fillStyle = `#f2e4ce`;
+      roundRectPath(ctx, cx - 50, cy - 26, 56, 36, 3); ctx.fill();
+      ctx.fillStyle = `#593520`;
+      ctx.fillRect(cx - 50, cy - 28, 56, 10);
+      // Pour-over glass carafe beside
+      ctx.fillStyle = `rgba(90, 48, 24, 0.85)`;
+      ctx.beginPath(); ctx.arc(cx + 42, cy - 6, 20, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const pastryCols = dish === `mantou` ? [`#f2e6c9`, `#e09b32`] : [`#e8a838`, `#d68c24`];
+      [[-32, -4], [4, -10], [36, 0]].forEach(([px, py], idx) => {
+        ctx.fillStyle = pastryCols[idx % 2];
+        ctx.beginPath(); ctx.ellipse(cx + px, cy + py, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
+        if (dish === `egg_tart`) {
+          ctx.fillStyle = `#f7cf54`;
+          ctx.beginPath(); ctx.ellipse(cx + px, cy + py - 2, 13, 8, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+    }
+  } else if (dish === `cherry_soda` || dish === `hilltop_coffee`) {
+    // Tall Cherry Soda + Tanghulu OR Scenic Coffee Mug
+    if (dish === `cherry_soda`) {
+      ctx.fillStyle = `#b82929`;
+      roundRectPath(ctx, cx - 22, cy - 58, 44, 72, 6); ctx.fill();
+      ctx.fillStyle = `#fffefb`;
+      ctx.beginPath(); ctx.arc(cx, cy - 60, 16, 0, Math.PI * 2); ctx.fill();
+      // Tanghulu skewer
+      ctx.strokeStyle = `#d6c6a8`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx + 38, cy + 10); ctx.lineTo(cx + 66, cy - 68); ctx.stroke();
+      [0, 1, 2].forEach(k => {
+        ctx.fillStyle = `#c92424`;
+        ctx.beginPath(); ctx.arc(cx + 48 + k * 7, cy - 22 - k * 18, 7, 0, Math.PI * 2); ctx.fill();
+      });
+    } else {
+      ctx.fillStyle = `#fff9ee`;
+      ctx.beginPath(); ctx.ellipse(cx, cy + 12, 64, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `#ffeacc`;
+      roundRectPath(ctx, cx - 28, cy - 28, 56, 40, 8); ctx.fill();
+      ctx.fillStyle = `#70472b`;
+      ctx.beginPath(); ctx.ellipse(cx, cy - 28, 25, 10, 0, 0, Math.PI * 2); ctx.fill();
+      // Latte art heart
+      ctx.fillStyle = `#fffefb`;
+      ctx.beginPath(); ctx.arc(cx, cy - 28, 6, 0, Math.PI * 2); ctx.fill();
+      drawSteam(ctx, cx, cy - 42, 2);
+    }
+  } else {
+    // Steamed rouyuan, noodles, charcoal sausage, pasta
+    ctx.fillStyle = `#fff9ee`;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 2, 84, 38, 0, 0, Math.PI * 2); ctx.fill();
+    if (dish === `charcoal_sausage`) {
+      ctx.fillStyle = `#f2ead8`;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 62, 22, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `#a63224`;
+      ctx.beginPath(); ctx.ellipse(cx, cy - 2, 48, 12, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `#6e853c`;
+      ctx.fillRect(cx - 26, cy - 8, 50, 5);
+    } else if (dish === `steamed_rouyuan`) {
+      [[-24, -2], [22, 2]].forEach(([rx, ry]) => {
+        ctx.fillStyle = `rgba(225, 220, 206, 0.92)`;
+        ctx.beginPath(); ctx.ellipse(cx + rx, cy + ry, 28, 18, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `#6e3c24`;
+        ctx.beginPath(); ctx.ellipse(cx + rx, cy + ry - 4, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+      });
+    } else {
+      // Creamy shrimp pasta or garlic meat-sauce noodles
+      ctx.fillStyle = dish === `pool_pasta` ? `#f2d591` : `#e3b856`;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 56, 26, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = dish === `pool_pasta` ? `#d95b38` : `#703d24`;
+      ctx.beginPath(); ctx.arc(cx - 16, cy - 6, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 18, cy - 2, 9, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// ---- Storefront details layer: pavement, scooters, queue, open sign, house-number plate ----
+const OUTDOOR_ARCH = ['nightmarket_shop','nightmarket_stall','twin_stall','street_tile','modern_street','alley_cart','wood_corner','alley_steamer','retro_cart','bakery_window'];
+
+function drawScooter(ctx, bx, by, color) {
+  ctx.fillStyle = `rgba(0,0,0,0.28)`;
+  ctx.beginPath(); ctx.ellipse(bx + 30, by + 11, 42, 5, 0, 0, Math.PI * 2); ctx.fill();
+  // body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(bx + 4, by - 6);
+  ctx.quadraticCurveTo(bx + 22, by - 12, bx + 34, by - 8);
+  ctx.lineTo(bx + 50, by - 30);
+  ctx.lineTo(bx + 58, by - 28);
+  ctx.lineTo(bx + 56, by - 4);
+  ctx.quadraticCurveTo(bx + 30, by + 4, bx + 4, by - 6);
+  ctx.closePath(); ctx.fill();
+  // seat
+  ctx.fillStyle = `#1d1250`;
+  roundRectPath(ctx, bx + 14, by - 20, 30, 8, 3); ctx.fill();
+  // handlebar + headlight
+  ctx.strokeStyle = `#2a2824`; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(bx + 52, by - 28); ctx.lineTo(bx + 50, by - 42); ctx.lineTo(bx + 60, by - 42); ctx.stroke();
+  ctx.fillStyle = `#fff1b8`;
+  ctx.beginPath(); ctx.arc(bx + 62, by - 38, 3.5, 0, Math.PI * 2); ctx.fill();
+  // wheels
+  [[bx + 4, by], [bx + 56, by]].forEach(([x, y]) => {
+    ctx.fillStyle = `#1d1250`; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `#b9b6ae`; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+function drawPerson(ctx, x, baseY, h, color) {
+  ctx.fillStyle = `rgba(0,0,0,0.22)`;
+  ctx.beginPath(); ctx.ellipse(x, baseY + 2, 12, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillRect(x - 5, baseY - h * 0.42, 4, h * 0.42);
+  ctx.fillRect(x + 1, baseY - h * 0.42, 4, h * 0.42);
+  roundRectPath(ctx, x - 9, baseY - h * 0.82, 18, h * 0.46, 6); ctx.fill();
+  ctx.fillStyle = `#d8b690`;
+  ctx.beginPath(); ctx.arc(x, baseY - h * 0.92, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = `#2a2420`;
+  ctx.beginPath(); ctx.arc(x, baseY - h * 0.95, 6.5, Math.PI, Math.PI * 2); ctx.fill();
+}
+
+function drawStorefrontDetails(ctx, W, H, shop) {
+  const sc = shop.scene;
+  if (!OUTDOOR_ARCH.includes(sc.arch)) return;
+  const night = sc.arch.startsWith(`nightmarket`) || sc.arch === `twin_stall`;
+
+  // Pavement + kerb + paving joints
+  const pv = ctx.createLinearGradient(0, 300, 0, H);
+  pv.addColorStop(0, night ? `#3a3029` : `#a79d8d`);
+  pv.addColorStop(1, night ? `#241d18` : `#80766a`);
+  ctx.fillStyle = pv; ctx.fillRect(0, 300, W, H - 300);
+  ctx.fillStyle = night ? `#5a4a3c` : `#d0c7b7`; ctx.fillRect(0, 300, W, 5);
+  ctx.strokeStyle = `rgba(0,0,0,0.18)`; ctx.lineWidth = 1;
+  for (let x = -20; x < W; x += 46) { ctx.beginPath(); ctx.moveTo(x + 40, 305); ctx.lineTo(x, H); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0, 332); ctx.lineTo(W, 332); ctx.stroke();
+
+  // House-number enamel plate from the real address
+  const m = shop.address.match(/(\d+)(?:之\d+)?號/);
+  if (m) {
+    const px = 326, py = 58, pw = 40, ph = 22;
+    ctx.fillStyle = `#1f4f8f`; roundRectPath(ctx, px, py, pw, ph, 3); ctx.fill();
+    ctx.strokeStyle = `#fff6e5`; ctx.lineWidth = 1.5; roundRectPath(ctx, px + 2, py + 2, pw - 4, ph - 4, 2); ctx.stroke();
+    ctx.fillStyle = `#fff6e5`; ctx.font = `700 12px "Noto Sans TC", sans-serif`;
+    ctx.textAlign = `center`; ctx.textBaseline = `middle`;
+    ctx.fillText(`${m[1]}號`, px + pw / 2, py + ph / 2 + 1, pw - 8);
+  }
+
+  // "營業中" open sign hanging on the glass
+  const ox = 290, oy = 152, ow = 46, oh = 20;
+  ctx.fillStyle = `#1d1250`; roundRectPath(ctx, ox, oy, ow, oh, 3); ctx.fill();
+  ctx.save();
+  ctx.shadowColor = night ? `#ff4a33` : `#2fa66a`; ctx.shadowBlur = 8;
+  ctx.fillStyle = night ? `#ff7a5a` : `#6be3a4`;
+  ctx.font = `700 11px "Noto Sans TC", sans-serif`;
+  ctx.textAlign = `center`; ctx.textBaseline = `middle`;
+  ctx.fillText(`營業中`, ox + ow / 2, oy + oh / 2 + 1);
+  ctx.restore();
+
+  // Parked scooter in front of the shop
+  drawScooter(ctx, 40, 322, sc.accent || `#e8265a`);
+
+  // Queue silhouettes for places known for lines
+  if (/排隊|人潮|排隊名店/.test(shop.highlight)) {
+    const tone = night ? `#14110f` : `#3b3733`;
+    [[176, 52, tone], [204, 56, `#5a4a40`], [232, 50, tone], [260, 54, `#4a3a30`]].forEach(([x, h, c]) => drawPerson(ctx, x, 318, h * 1.5, c));
+  }
+  ctx.textAlign = `start`; ctx.textBaseline = `alphabetic`;
+}
+
+// ---- Real storefront photos (URL or upload), kept per shop in this browser ----
+const PHOTO_STORE_KEY = `shulin_storefront_photos_v1`;
+const shopPhotos = {};
+const photoCache = {};
+let photoModalShopId = null;
+
+function loadPhotoStore() {
+  try {
+    const raw = window.localStorage && window.localStorage.getItem(PHOTO_STORE_KEY);
+    if (raw) Object.assign(shopPhotos, JSON.parse(raw));
+  } catch (err) { /* storage unavailable */ }
+}
+
+function savePhotoStore() {
+  try {
+    window.localStorage.setItem(PHOTO_STORE_KEY, JSON.stringify(shopPhotos));
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+function getShopPhoto(id) {
+  const src = shopPhotos[id];
+  if (!src) return null;
+  let c = photoCache[id];
+  if (!c || c.src !== src) {
+    const img = new Image();
+    c = { src, img, status: `loading` };
+    photoCache[id] = c;
+    img.onload = () => { c.status = `ok`; repaintShop(id); };
+    img.onerror = () => {
+      c.status = `error`;
+      repaintShop(id);
+      setPhotoMsg(`這張照片無法載入（網址失效或網站不允許外部引用），已改回手繪示意圖。`);
+    };
+    img.src = src;
+  }
+  return c.status === `ok` ? c.img : null;
+}
+
+function repaintShop(id) {
+  const shop = SHOPS.find(x => x.id === id);
+  if (!shop) return;
+  syncVisual(id);
+  const pc = document.getElementById(`photo-preview-canvas`);
+  if (pc && photoModalShopId === id) renderShopScene(pc, shop);
+}
+
+// ---- View modes: Google map (default) / hand-drawn sketch / real photo ----
+const viewModes = {};
+let lastCardSig = ``;
+
+function getViewMode(id) {
+  let v = viewModes[id] || `map`;
+  if (v === `photo` && !shopPhotos[id]) v = `sketch`;
+  return v;
+}
+
+function mapQuery(shop) {
+  const addr = shop.address.replace(/（[^）]*）/g, ``).split(/\s*[\/／]\s*/)[0];
+  const name = shop.name.replace(/（[^）]*）/g, ``).split(/\s*[\/／]\s*/)[0];
+  return `${name} ${addr}`;
+}
+
+function mapEmbedUrl(shop) {
+  return `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery(shop))}&hl=zh-TW&z=17&output=embed`;
+}
+
+function viewTabsHtml(id) {
+  const m = getViewMode(id);
+  const b = (k, label) => `<button type="button" class="${m === k ? `is-active` : ``}" onclick="setViewMode(${id}, '${k}')">${label}</button>`;
+  return b(`map`, `地圖／街景`) + b(`sketch`, `手繪`) + (shopPhotos[id] ? b(`photo`, `實景照片`) : ``);
+}
+
+function setViewMode(id, mode) {
+  viewModes[id] = mode;
+  syncVisual(id);
+}
+
+function syncVisual(id) {
+  const shop = SHOPS.find(x => x.id === id);
+  if (!shop) return;
+  const mode = getViewMode(id);
+  const targets = [[`card-visual-${id}`, `card-canvas-${id}`, `card-tabs-${id}`]];
+  if (appState.selectedId === id) targets.push([`inspector-visual-wrap`, `inspector-canvas`, `inspector-view-tabs`]);
+  targets.forEach(([b, c, t]) => {
+    const box = document.getElementById(b);
+    if (!box) return;
+    box.classList.remove(`mode-map`, `mode-sketch`, `mode-photo`);
+    box.classList.add(`mode-${mode}`);
+    const tb = document.getElementById(t);
+    if (tb) tb.innerHTML = viewTabsHtml(id);
+    const cv = document.getElementById(c);
+    if (cv && mode !== `map`) renderShopScene(cv, shop, mode);
+  });
+  document.querySelectorAll(`.js-photo-btn-${id} .photo-btn-label`).forEach(el => { el.textContent = shopPhotos[id] ? `更換照片` : `放入實景照片`; });
+}
+
+function patchCards(list) {
+  list.forEach(shop => {
+    const w = document.getElementById(`shop-card-${shop.id}`);
+    if (!w) return;
+    const a = w.querySelector(`.shop-card`);
+    if (a) a.classList.toggle(`is-selected`, shop.id === appState.selectedId);
+    const fav = appState.favorites.includes(shop.id);
+    const fb = document.getElementById(`card-fav-${shop.id}`);
+    if (fb) {
+      fb.classList.toggle(`is-fav`, fav);
+      const l = fb.querySelector(`.js-fav-label`);
+      if (l) l.textContent = fav ? `已收藏` : `加入清單`;
+    }
+  });
+}
+
+function drawSourceTag(ctx, W, text, isPhoto) {
+  ctx.save();
+  ctx.font = `600 12px "Noto Sans TC", sans-serif`;
+  const w = ctx.measureText(text).width + 16;
+  ctx.fillStyle = isPhoto ? `rgba(61, 99, 66, 0.92)` : `rgba(28, 27, 24, 0.62)`;
+  roundRectPath(ctx, W - w - 8, 8, w, 22, 3); ctx.fill();
+  ctx.fillStyle = `#fff6e5`; ctx.textAlign = `center`; ctx.textBaseline = `middle`;
+  ctx.fillText(text, W - w / 2 - 8, 19.5);
+  ctx.restore();
+}
+
+function renderShopScene(canvas, shop, mode) {
+  if (!canvas || !shop) return;
+  const ctx = canvas.getContext(`2d`);
+  if (!ctx) return;
+  const W = 640;
+  const H = 360;
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W;
+    canvas.height = H;
+  }
+  ctx.clearRect(0, 0, W, H);
+
+  const photo = mode === `sketch` ? null : getShopPhoto(shop.id);
+  if (photo) {
+    // object-fit: cover
+    const r = Math.max(W / photo.naturalWidth, H / photo.naturalHeight);
+    const dw = photo.naturalWidth * r, dh = photo.naturalHeight * r;
+    ctx.drawImage(photo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    drawSourceTag(ctx, W, `實景照片`, true);
+  } else {
+    drawArchitectureBackground(ctx, W, H, shop);
+    drawStorefrontDetails(ctx, W, H, shop);
+    drawSignatureDishForeground(ctx, W, H, shop);
+    // soft vignette for a more photographic feel
+    const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.72);
+    vg.addColorStop(0, `rgba(0,0,0,0)`);
+    vg.addColorStop(1, `rgba(0,0,0,0.22)`);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    drawSourceTag(ctx, W, `手繪示意`, false);
+  }
+
+  ctx.strokeStyle = `rgba(28, 27, 24, 0.25)`;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, W - 2, H - 2);
+}
+
+// ---- Photo modal actions ----
+function setPhotoMsg(t) { const el = document.getElementById(`photo-modal-msg`); if (el) el.textContent = t || ``; }
+
+function openPhotoModal(id) {
+  photoModalShopId = id;
+  const shop = SHOPS.find(x => x.id === id);
+  document.getElementById(`photo-modal-title`).textContent = `${shop.name}｜店面照片`;
+  const cur = shopPhotos[id];
+  document.getElementById(`photo-url-input`).value = cur && !cur.startsWith(`data:`) ? cur : ``;
+  setPhotoMsg(``);
+  document.getElementById(`photo-modal`).classList.add(`is-open`);
+  renderShopScene(document.getElementById(`photo-preview-canvas`), shop);
+  if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+}
+
+function closePhotoModal() {
+  document.getElementById(`photo-modal`).classList.remove(`is-open`);
+  const id = photoModalShopId;
+  photoModalShopId = null;
+  if (id != null) syncVisual(id);
+}
+
+function setShopPhoto(id, src) {
+  shopPhotos[id] = src;
+  viewModes[id] = `photo`;
+  delete photoCache[id];
+  const ok = savePhotoStore();
+  setPhotoMsg(ok ? `已套用，下次開啟仍會保留。` : `已套用，但瀏覽器儲存空間不可用或已滿，關閉頁面後可能不會保留。`);
+  repaintShop(id);
+}
+
+function applyPhotoUrl() {
+  const v = document.getElementById(`photo-url-input`).value.trim();
+  if (!/^https?:\/\//i.test(v)) { setPhotoMsg(`請貼上以 http:// 或 https:// 開頭的圖片網址。`); return; }
+  setShopPhoto(photoModalShopId, v);
+}
+
+function onPhotoFile(input) {
+  const f = input.files && input.files[0];
+  if (!f || photoModalShopId == null) return;
+  const id = photoModalShopId;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 960;
+      const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement(`canvas`);
+      c.width = Math.round(img.naturalWidth * r);
+      c.height = Math.round(img.naturalHeight * r);
+      c.getContext(`2d`).drawImage(img, 0, 0, c.width, c.height);
+      setShopPhoto(id, c.toDataURL(`image/jpeg`, 0.82));
+    };
+    img.onerror = () => setPhotoMsg(`無法讀取這個檔案，請換一張 JPG／PNG 圖片。`);
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+  input.value = ``;
+}
+
+function removeShopPhoto() {
+  const id = photoModalShopId;
+  if (id == null) return;
+  delete shopPhotos[id];
+  delete photoCache[id];
+  if (viewModes[id] === `photo`) viewModes[id] = `map`;
+  savePhotoStore();
+  document.getElementById(`photo-url-input`).value = ``;
+  setPhotoMsg(`已移除，改回手繪店面示意圖。`);
+  repaintShop(id);
+}
+
+document.addEventListener(`keydown`, ev => { if (ev.key === `Escape` && photoModalShopId != null) closePhotoModal(); });
+
+function shopLinksHtml(shop) {
+  const q = encodeURIComponent(mapQuery(shop));
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
+  const imgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${shop.name} 樹林 店面`)}`;
+  const has = !!shopPhotos[shop.id];
+  return `
+    <a class="card-btn" href="${mapUrl}" target="_blank" rel="noopener"><i data-lucide="external-link" width="14" height="14"></i>在 Google 地圖開啟</a>
+    <a class="card-btn" href="${imgUrl}" target="_blank" rel="noopener"><i data-lucide="search" width="14" height="14"></i>搜尋店面照片</a>
+    <button type="button" class="card-btn js-photo-btn-${shop.id}" onclick="openPhotoModal(${shop.id})"><i data-lucide="image-plus" width="14" height="14"></i><span class="photo-btn-label">${has ? `更換照片` : `放入實景照片`}</span></button>`;
+}
+
+// =========================================================================
+// 4. FILTERING & RENDERING LOGIC
+// =========================================================================
+function getFilteredShops() {
+  const q = appState.searchQuery.trim().toLowerCase();
+  return SHOPS.filter(shop => {
+    if (appState.activeZone !== `all` && String(shop.zone) !== String(appState.activeZone)) {
+      return false;
+    }
+    if (appState.activeTag !== `all` && !shop.tags.includes(appState.activeTag)) {
+      return false;
+    }
+    if (appState.onlyFavorites && !appState.favorites.includes(shop.id)) {
+      return false;
+    }
+    if (q) {
+      const hay = `${shop.name} ${shop.address} ${shop.highlight} ${shop.dishes.join(` `)} ${ZONES[shop.zone].name}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderMapPins(filteredIds) {
+  const layer = document.getElementById(`map-pins-layer`);
+  if (!layer) return;
+  const svgNS = `http://www.w3.org/2000/svg`;
+  layer.innerHTML = ``;
+
+  SHOPS.forEach(shop => {
+    const isMatch = filteredIds.includes(shop.id);
+    const isSelected = shop.id === appState.selectedId;
+    const isFav = appState.favorites.includes(shop.id);
+    const zColor = ZONES[shop.zone].color;
+
+    const g = document.createElementNS(svgNS, `g`);
+    g.setAttribute(`class`, `map-pin-group${isMatch ? `` : ` is-dimmed`}${isSelected ? ` is-selected` : ``}`);
+    g.setAttribute(`transform`, `translate(${shop.mapX}, ${shop.mapY})`);
+    g.setAttribute(`tabindex`, `0`);
+    g.setAttribute(`role`, `button`);
+    g.setAttribute(`aria-label`, `${shop.code} ${shop.name}`);
+    g.onclick = function () { selectShop(shop.id); };
+    g.onkeydown = function (ev) {
+      if (ev.key === `Enter` || ev.key === ` `) {
+        ev.preventDefault();
+        selectShop(shop.id);
+      }
+    };
+
+    if (isSelected) {
+      const halo = document.createElementNS(svgNS, `circle`);
+      halo.setAttribute(`r`, `19`);
+      halo.setAttribute(`fill`, `none`);
+      halo.setAttribute(`stroke`, `#e8265a`);
+      halo.setAttribute(`stroke-width`, `2`);
+      halo.setAttribute(`stroke-dasharray`, `3 2`);
+      g.appendChild(halo);
+    }
+
+    const circle = document.createElementNS(svgNS, `circle`);
+    circle.setAttribute(`class`, `map-pin-circle`);
+    circle.setAttribute(`r`, isSelected ? `13.5` : `11.5`);
+    circle.setAttribute(`fill`, isSelected ? `#e8265a` : zColor);
+    circle.setAttribute(`stroke`, `#fffcf5`);
+    circle.setAttribute(`stroke-width`, `2`);
+    g.appendChild(circle);
+
+    const num = document.createElementNS(svgNS, `text`);
+    num.setAttribute(`text-anchor`, `middle`);
+    num.setAttribute(`dominant-baseline`, `central`);
+    num.setAttribute(`font-family`, `Geist Mono, monospace`);
+    num.setAttribute(`font-size`, `10`);
+    num.setAttribute(`font-weight`, `700`);
+    num.setAttribute(`fill`, `#fffcf5`);
+    num.textContent = shop.code;
+    g.appendChild(num);
+
+    if (isFav) {
+      const favDot = document.createElementNS(svgNS, `circle`);
+      favDot.setAttribute(`cx`, `10`);
+      favDot.setAttribute(`cy`, `-10`);
+      favDot.setAttribute(`r`, `4`);
+      favDot.setAttribute(`fill`, `#e8265a`);
+      favDot.setAttribute(`stroke`, `#fffcf5`);
+      favDot.setAttribute(`stroke-width`, `1.2`);
+      g.appendChild(favDot);
+    }
+
+    if (isSelected || (filteredIds.length <= 10 && isMatch)) {
+      const labelBg = document.createElementNS(svgNS, `rect`);
+      const textLen = shop.name.length * 10 + 10;
+      labelBg.setAttribute(`x`, String(-textLen / 2));
+      labelBg.setAttribute(`y`, `15`);
+      labelBg.setAttribute(`width`, String(textLen));
+      labelBg.setAttribute(`height`, `17`);
+      labelBg.setAttribute(`rx`, `2`);
+      labelBg.setAttribute(`fill`, `#fffcf5`);
+      labelBg.setAttribute(`stroke`, `#1d1250`);
+      labelBg.setAttribute(`stroke-width`, `0.8`);
+      g.appendChild(labelBg);
+
+      const label = document.createElementNS(svgNS, `text`);
+      label.setAttribute(`y`, `24`);
+      label.setAttribute(`text-anchor`, `middle`);
+      label.setAttribute(`dominant-baseline`, `central`);
+      label.setAttribute(`font-size`, `10`);
+      label.setAttribute(`font-weight`, `600`);
+      label.setAttribute(`fill`, `#1d1250`);
+      label.textContent = shop.name;
+      g.appendChild(label);
+    }
+
+    layer.appendChild(g);
+  });
+}
+
+function renderInspector() {
+  const shop = SHOPS.find(s => s.id === appState.selectedId) || SHOPS[0];
+  if (!shop) return;
+
+  const mf = document.getElementById(`inspector-map`);
+  const mu = mapEmbedUrl(shop);
+  const ml = document.getElementById(`inspector-map-link`); if (ml) ml.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(shop))}`;
+  if (mf && mf.getAttribute(`data-src`) !== mu) { mf.setAttribute(`data-src`, mu); mf.src = mu; }
+  syncVisual(shop.id);
+
+  const codeEl = document.getElementById(`inspector-code`);
+  const zoneChipEl = document.getElementById(`inspector-zone-chip`);
+  const titleEl = document.getElementById(`inspector-title`);
+  const addrEl = document.getElementById(`inspector-address`);
+  const highEl = document.getElementById(`inspector-highlight`);
+  const dishesEl = document.getElementById(`inspector-dishes`);
+  const favBtn = document.getElementById(`inspector-fav-btn`);
+  const favLabel = document.getElementById(`inspector-fav-label`);
+
+  if (codeEl) codeEl.textContent = `NO. ${shop.code}`;
+  if (zoneChipEl) zoneChipEl.textContent = ZONES[shop.zone].name;
+  if (titleEl) titleEl.textContent = shop.name;
+  if (addrEl) addrEl.textContent = shop.address;
+  if (highEl) highEl.textContent = shop.highlight;
+
+  if (dishesEl) {
+    dishesEl.innerHTML = shop.dishes
+      .map((d, i) => `<span class="dish-tag${i === 0 ? ` is-signature` : ``}">${d}</span>`)
+      .join(``);
+  }
+
+  const linksEl = document.getElementById(`inspector-links`);
+  if (linksEl) linksEl.innerHTML = shopLinksHtml(shop);
+  if (window.lucide && typeof window.lucide.createIcons === `function`) window.lucide.createIcons();
+
+  const isFav = appState.favorites.includes(shop.id);
+  if (favBtn) favBtn.className = `card-btn${isFav ? ` is-fav` : ``}`;
+  if (favLabel) favLabel.textContent = isFav ? `已收藏` : `收藏`;
+}
+
+function renderCards(filteredShops) {
+  const grid = document.getElementById(`shop-cards-grid`);
+  const empty = document.getElementById(`empty-state`);
+  const countEl = document.getElementById(`grid-result-count`);
+  const kpiVisible = document.getElementById(`kpi-visible-count`);
+
+  if (!grid || !empty) return;
+
+  if (countEl) countEl.textContent = `共顯示 ${filteredShops.length} / ${SHOPS.length} 家名店`;
+  if (kpiVisible) kpiVisible.textContent = `${filteredShops.length} / ${SHOPS.length}`;
+
+  if (filteredShops.length === 0) {
+    grid.innerHTML = ``;
+    empty.classList.add(`is-visible`);
+    return;
+  }
+  empty.classList.remove(`is-visible`);
+
+  const sig = filteredShops.map(x => x.id).join(`,`);
+  if (sig === lastCardSig && grid.children.length) { patchCards(filteredShops); return; }
+  lastCardSig = sig;
+
+  grid.innerHTML = filteredShops.map(shop => {
+    const isSelected = shop.id === appState.selectedId;
+    const isFav = appState.favorites.includes(shop.id);
+    return `
+      <div class="shop-card-wrapper" id="shop-card-${shop.id}">
+        <article class="shop-card${isSelected ? ` is-selected` : ``}">
+          <div class="card-visual-box mode-${getViewMode(shop.id)}" id="card-visual-${shop.id}" onclick="selectShop(${shop.id}, true)" title="點擊於上方焦點檢視">
+            <canvas class="scene-canvas" id="card-canvas-${shop.id}" width="640" height="360" aria-label="${shop.name} 店家門面與招牌餐點手繪示意圖"></canvas>
+            <iframe class="scene-map" title="${shop.name} Google 地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="${mapEmbedUrl(shop)}"></iframe>
+            <a class="map-open-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(shop))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 在 Google 地圖開啟</a>
+            <div class="scene-view-tabs" id="card-tabs-${shop.id}" onclick="event.stopPropagation()">${viewTabsHtml(shop.id)}</div>
+            <span class="scene-badge">NO. ${shop.code}</span>
+            <span class="scene-zone-chip">${ZONES[shop.zone].short}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-meta-row">
+              <span>${ZONES[shop.zone].name}</span>
+              <span>${shop.tags.slice(0, 2).join(` · `)}</span>
+            </div>
+            <h3 class="card-title">${shop.name}</h3>
+            <div class="card-address">
+              <i data-lucide="map-pin" width="14" height="14"></i>
+              <span>${shop.address}</span>
+            </div>
+            <p class="card-highlight">${shop.highlight}</p>
+            <div class="card-dishes-block">
+              <span class="card-dishes-label">必點招牌餐點</span>
+              <div class="dish-list">
+                ${shop.dishes.map((d, idx) => `<span class="dish-tag${idx === 0 ? ` is-signature` : ``}">${d}</span>`).join(``)}
+              </div>
+            </div>
+            <div class="card-links">${shopLinksHtml(shop)}</div>
+            <div class="card-footer">
+              <button type="button" class="card-btn" onclick="selectShop(${shop.id}, true)">
+                <i data-lucide="compass" width="15" height="15"></i>
+                地圖定位檢視
+              </button>
+              <button type="button" class="card-btn${isFav ? ` is-fav` : ``}" id="card-fav-${shop.id}" onclick="toggleFavorite(${shop.id})">
+                <i data-lucide="heart" width="15" height="15"></i>
+                <span class="js-fav-label">${isFav ? `已收藏` : `加入清單`}</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    `;
+  }).join(``);
+
+  // Paint every visible card's bespoke storefront + dish scene canvas
+  filteredShops.forEach(shop => {
+    const c = document.getElementById(`card-canvas-${shop.id}`);
+    const mode = getViewMode(shop.id);
+    if (mode !== `map`) renderShopScene(c, shop, mode);
+  });
+
+  if (window.lucide && typeof window.lucide.createIcons === `function`) {
+    window.lucide.createIcons();
+  }
+}
+
+function renderFilterPills() {
+  document.querySelectorAll(`#zone-pills .zone-btn`).forEach(btn => {
+    btn.classList.toggle(`is-active`, btn.dataset.zone === String(appState.activeZone));
+  });
+  document.querySelectorAll(`#tag-pills .tag-btn`).forEach(btn => {
+    btn.classList.toggle(`is-active`, btn.dataset.tag === appState.activeTag);
+  });
+
+  const onlyFavBtn = document.getElementById(`btn-only-fav`);
+  if (onlyFavBtn) {
+    onlyFavBtn.classList.toggle(`is-cinnabar-active`, appState.onlyFavorites);
+  }
+
+  const favCountEl = document.getElementById(`kpi-fav-count`);
+  if (favCountEl) {
+    favCountEl.textContent = `${appState.favorites.length} 家已收藏`;
+  }
+
+  const zoneNote = document.getElementById(`kpi-active-zone-note`);
+  if (zoneNote) {
+    zoneNote.textContent = appState.activeZone === `all`
+      ? `顯示全部五大美食生活圈`
+      : ZONES[appState.activeZone].name;
+  }
+
+  const searchInput = document.getElementById(`shop-search`);
+  if (searchInput && searchInput.value !== appState.searchQuery) {
+    searchInput.value = appState.searchQuery;
+  }
+}
+
+function renderAll() {
+  const filtered = getFilteredShops();
+  const filteredIds = filtered.map(s => s.id);
+
+  // Keep selectedId valid inside filtered view when possible
+  if (filtered.length > 0 && !filteredIds.includes(appState.selectedId)) {
+    appState.selectedId = filtered[0].id;
+  }
+
+  renderFilterPills();
+  renderMapPins(filteredIds);
+  renderInspector();
+  renderCards(filtered);
+}
+
+// =========================================================================
+// 5. CHART.JS BREAKDOWN
+// =========================================================================
+function initBreakdownChart() {
+  const canvas = document.getElementById(`zone-breakdown-chart`);
+  if (!canvas || typeof Chart === `undefined`) return;
+
+  const zoneKeys = [1, 2, 3, 4, 5];
+  const labels = zoneKeys.map(z => ZONES[z].short);
+  const categories = [
+    { key: `夜市／宵夜`, color: `#e8265a` },
+    { key: `銅板小吃`, color: `#ff9f1c` },
+    { key: `正餐／便當`, color: `#00917f` },
+    { key: `咖啡／甜點`, color: `#3a6cf4` },
+    { key: `親子／聚餐`, color: `#1d1250` }
+  ];
+
+  const datasets = categories.map(cat => ({
+    label: cat.key,
+    data: zoneKeys.map(z => SHOPS.filter(s => s.zone === z && s.tags.includes(cat.key)).length),
+    backgroundColor: cat.color,
+    borderRadius: 2,
+    barThickness: 18
+  }));
+
+  if (breakdownChartInstance) breakdownChartInstance.destroy();
+  breakdownChartInstance = new Chart(canvas, {
+    type: `bar`,
+    data: { labels, datasets },
+    options: {
+      indexAxis: `y`,
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: `bottom`,
+          labels: {
+            color: `#1d1250`,
+            boxWidth: 12,
+            font: { family: `Noto Sans TC, sans-serif`, size: 12 }
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          grid: { color: `#f3c98b` },
+          ticks: { color: `#5b4a8a`, stepSize: 2 }
+        },
+        y: {
+          stacked: true,
+          grid: { display: false },
+          ticks: { color: `#1d1250`, font: { family: `Noto Sans TC, sans-serif`, size: 12, weight: `600` } }
+        }
+      }
+    }
+  });
+}
+
+// =========================================================================
+// 6. USER INTERACTIONS & PERSISTENCE (Hoisted `function` declarations)
+// =========================================================================
+async function persistState() {
+  try {
+    if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+      await window.notebookAppApi.setAppState({
+        activeZone: appState.activeZone,
+        activeTag: appState.activeTag,
+        searchQuery: appState.searchQuery,
+        onlyFavorites: appState.onlyFavorites,
+        selectedId: appState.selectedId,
+        favorites: appState.favorites
+      });
+    }
+  } catch (err) {
+    // Graceful degradation if host API unavailable
+  }
+}
+
+function showStatusBanner(msg) {
+  const banner = document.getElementById(`status-banner`);
+  const text = document.getElementById(`status-banner-text`);
+  if (banner && text) {
+    text.textContent = msg;
+    banner.classList.add(`is-visible`);
+  }
+}
+
+function hideStatusBanner() {
+  const banner = document.getElementById(`status-banner`);
+  if (banner) banner.classList.remove(`is-visible`);
+}
+
+function setZoneFilter(zone) {
+  appState.activeZone = zone;
+  if (zone === `1` || zone === `2` || zone === `4`) focusMapRegion(`front`);
+  else if (zone === `3` || zone === `5`) focusMapRegion(`back`);
+  else focusMapRegion(`overview`);
+  renderAll();
+  persistState();
+}
+
+function setTagFilter(tag) {
+  appState.activeTag = tag;
+  renderAll();
+  persistState();
+}
+
+function onSearchInput(val) {
+  appState.searchQuery = val || ``;
+  renderAll();
+  persistState();
+}
+
+function toggleOnlyFavorites() {
+  appState.onlyFavorites = !appState.onlyFavorites;
+  renderAll();
+  persistState();
+}
+
+function resetAllFilters() {
+  appState.activeZone = `all`;
+  appState.activeTag = `all`;
+  appState.searchQuery = ``;
+  appState.onlyFavorites = false;
+  focusMapRegion(`overview`);
+  hideStatusBanner();
+  renderAll();
+  persistState();
+}
+
+function selectShop(id, scrollTopInspector) {
+  appState.selectedId = id;
+  renderAll();
+  persistState();
+  if (scrollTopInspector) {
+    const el = document.getElementById(`shop-inspector`);
+    if (el) el.scrollIntoView({ behavior: `smooth`, block: `nearest` });
+  }
+}
+
+function stepSelectedShop(delta) {
+  const filtered = getFilteredShops();
+  const list = filtered.length > 0 ? filtered : SHOPS;
+  const idx = list.findIndex(s => s.id === appState.selectedId);
+  const nextIdx = idx < 0 ? 0 : (idx + delta + list.length) % list.length;
+  selectShop(list[nextIdx].id, false);
+}
+
+function scrollToCardSelected() {
+  const el = document.getElementById(`shop-card-${appState.selectedId}`);
+  if (el) el.scrollIntoView({ behavior: `smooth`, block: `center` });
+}
+
+function toggleFavorite(id) {
+  const idx = appState.favorites.indexOf(id);
+  if (idx >= 0) {
+    appState.favorites.splice(idx, 1);
+  } else {
+    appState.favorites.push(id);
+  }
+  renderAll();
+  persistState();
+}
+
+function toggleFavoriteSelected() {
+  toggleFavorite(appState.selectedId);
+}
+
+function focusMapRegion(region) {
+  const svg = document.getElementById(`shulin-map-svg`);
+  if (!svg) return;
+  if (region === `front`) {
+    svg.setAttribute(`viewBox`, `330 85 450 320`);
+  } else if (region === `back`) {
+    svg.setAttribute(`viewBox`, `20 155 430 355`);
+  } else {
+    svg.setAttribute(`viewBox`, `0 0 800 520`);
+  }
+}
+
+function applyPresetRoute(routeKey) {
+  const routes = {
+    halfday: {
+      ids: [11, 6, 9, 22, 7, 1, 2, 3, 5],
+      label: `已載入「樹林車站半日美食巡禮」共 9 家推薦店家至您的收藏清單！`
+    },
+    fullday: {
+      ids: [21, 17, 16, 20, 1, 3, 2, 10],
+      label: `已載入「樹林慢活一日遊（紅磚萌寵 × 秀泰 × 宵夜）」共 8 家推薦店家至您的收藏清單！`
+    }
+  };
+  const chosen = routes[routeKey];
+  if (!chosen) return;
+
+  chosen.ids.forEach(id => {
+    if (!appState.favorites.includes(id)) appState.favorites.push(id);
+  });
+  appState.onlyFavorites = true;
+  renderAll();
+  persistState();
+  showStatusBanner(chosen.label);
+  window.scrollTo({ top: 0, behavior: `smooth` });
+}
+
+function exportFavoritesCsv() {
+  const exportList = appState.favorites.length > 0
+    ? SHOPS.filter(s => appState.favorites.includes(s.id))
+    : getFilteredShops();
+
+  if (exportList.length === 0) {
+    showStatusBanner(`目前沒有可匯出的店家，請先收藏店家或調整篩選條件。`);
+    return;
+  }
+
+  const header = [`編號`, `分區`, `店名`, `地址`, `必點餐點`, `店家亮點`];
+  const rows = exportList.map(s => [
+    s.code,
+    ZONES[s.zone].name,
+    s.name,
+    s.address,
+    s.dishes.join(` / `),
+    s.highlight
+  ].map(cell => `"${String(cell).replace(/"/g, `""`)}"`).join(`,`));
+
+  const csvContent = `\uFEFF` + [header.join(`,`), ...rows].join(`\n`);
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+    window.notebookAppApi.triggerFileDownload({
+      content: csvContent,
+      contentType: `text/csv`,
+      encoding: `UTF-8`,
+      filename: `shulin_food_walk_list.csv`
+    });
+    showStatusBanner(`已匯出 ${exportList.length} 家樹林美食清單（shulin_food_walk_list.csv）。`);
+  } else {
+    showStatusBanner(`已整理 ${exportList.length} 家樹林美食清單資料，準備就緒。`);
+  }
+}
+
+// =========================================================================
+// 7. INITIALIZATION
+// =========================================================================
+async function initApp() {
+  try {
+    if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+      const saved = await window.notebookAppApi.getAppState();
+      if (saved && typeof saved === `object`) {
+        if (saved.activeZone !== undefined) appState.activeZone = saved.activeZone;
+        if (saved.activeTag !== undefined) appState.activeTag = saved.activeTag;
+        if (typeof saved.searchQuery === `string`) appState.searchQuery = saved.searchQuery;
+        if (typeof saved.onlyFavorites === `boolean`) appState.onlyFavorites = saved.onlyFavorites;
+        if (typeof saved.selectedId === `number`) appState.selectedId = saved.selectedId;
+        if (Array.isArray(saved.favorites)) appState.favorites = saved.favorites;
+      }
+    }
+  } catch (err) {
+    // Fallback to initial defaults
+  }
+
+  loadPhotoStore();
+  renderAll();
+  initBreakdownChart();
+
+  if (window.lucide && typeof window.lucide.createIcons === `function`) {
+    window.lucide.createIcons();
+  }
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+    window.notebookAppApi.notifyAppReady();
+  }
+}
+
+document.addEventListener(`DOMContentLoaded`, initApp);
+</script>
+<script>
+document.querySelectorAll('.site-nav a[href^="#"], .hero-btn[href^="#"]').forEach(function(a){
+  a.addEventListener('click', function(e){
+    var t = document.querySelector(a.getAttribute('href'));
+    if (!t) return;
+    e.preventDefault();
+    var top = a.getAttribute('href') === '#top' ? 0 : t.getBoundingClientRect().top + window.pageYOffset - 68;
+    window.scrollTo({ top: top, behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>
